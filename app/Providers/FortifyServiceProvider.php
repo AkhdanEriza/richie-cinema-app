@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Support\AuditLogger;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,7 +24,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Fortify::ignoreRoutes();
     }
 
     /**
@@ -91,6 +92,47 @@ class FortifyServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
+        });
+
+        RateLimiter::for('register', function (Request $request): array {
+            $email = $request->input(Fortify::email());
+            $normalizedEmail = is_string($email) ? Str::lower(trim($email)) : '';
+
+            $limits = [
+                Limit::perHour(5)->by('register-ip|'.(string) $request->ip()),
+            ];
+
+            if ($normalizedEmail !== '') {
+                $emailHmac = $this->app->make(AuditLogger::class)->emailHmac($normalizedEmail);
+                $limits[] = Limit::perHour(3)->by('register-email|'.$emailHmac);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('verification', function (Request $request): array {
+            if ($request->isMethod('GET')) {
+                return [
+                    Limit::perHour(30)->by('verify-link-ip|'.(string) $request->ip()),
+                ];
+            }
+
+            $authenticatedUser = $request->user();
+            $email = $authenticatedUser !== null
+                ? $authenticatedUser->email
+                : $request->input(Fortify::email());
+            $normalizedEmail = is_string($email) ? Str::lower(trim($email)) : '';
+
+            $limits = [
+                Limit::perHour(5)->by('verification-ip|'.(string) $request->ip()),
+            ];
+
+            if ($normalizedEmail !== '') {
+                $emailHmac = $this->app->make(AuditLogger::class)->emailHmac($normalizedEmail);
+                $limits[] = Limit::perMinute(1)->by('verification-email|'.$emailHmac);
+            }
+
+            return $limits;
         });
     }
 }
