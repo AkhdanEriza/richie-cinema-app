@@ -4,7 +4,18 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
-import { defineConfig, lazyPlugins } from 'vite-plus';
+import { defineConfig, lazyPlugins, loadEnv } from 'vite-plus';
+
+const env = loadEnv(
+    process.env.NODE_ENV ?? 'development',
+    process.cwd(),
+    'VITE_',
+);
+const parsedPort = Number(env.VITE_PORT);
+const vitePort =
+    Number.isInteger(parsedPort) && parsedPort >= 1 && parsedPort <= 65535
+        ? parsedPort
+        : 5173;
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
@@ -32,14 +43,19 @@ export default defineConfig({
         }),
     ]),
     server: {
+        host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        origin: `http://127.0.0.1:${vitePort}`,
+        cors: {
+            origin: /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+        },
+        hmr: {
+            host: '127.0.0.1',
+            clientPort: vitePort,
+        },
         watch: {
-            ignored: [
-                '**/.agents/**',
-                '**/.claude/**',
-                '**/.cursor/**',
-                '**/.junie/**',
-                '**/vendor/**',
-            ],
+            ignored: ['**/vendor/**'],
         },
     },
     lint: {
