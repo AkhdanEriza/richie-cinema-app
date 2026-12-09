@@ -43,19 +43,19 @@ Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware,
 
     if (Features::enabled(Features::resetPasswords())) {
         Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])
-            ->middleware(['guest:'.$guard])
+            ->middleware(['guest:'.$guard, 'throttle:password-reset'])
             ->name('password.request');
 
         Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
-            ->middleware(['guest:'.$guard])
+            ->middleware(['guest:'.$guard, 'throttle:password-reset'])
             ->name('password.email');
 
         Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
-            ->middleware(['guest:'.$guard])
+            ->middleware(['guest:'.$guard, 'throttle:password-reset'])
             ->name('password.reset');
 
         Route::post('/reset-password', [NewPasswordController::class, 'store'])
-            ->middleware(['guest:'.$guard])
+            ->middleware(['guest:'.$guard, 'throttle:password-reset'])
             ->name('password.update');
     }
 

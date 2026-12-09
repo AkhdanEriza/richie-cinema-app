@@ -6,8 +6,9 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
-import { edit as editProfile } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
+import { edit as editPassword } from '@/routes/settings/password';
+import { edit as editProfile } from '@/routes/settings/profile';
+import { show as showTwoFactor } from '@/routes/settings/two-factor';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -16,8 +17,12 @@ const sidebarNavItems: NavItem[] = [
         href: editProfile(),
     },
     {
-        title: 'Security',
-        href: editSecurity(),
+        title: 'Password',
+        href: editPassword(),
+    },
+    {
+        title: 'Two-Factor Auth',
+        href: showTwoFactor(),
     },
     {
         title: 'Appearance',

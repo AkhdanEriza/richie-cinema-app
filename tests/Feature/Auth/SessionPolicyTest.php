@@ -22,10 +22,10 @@ test('idle timeout expires staff sessions after 30 minutes and customer sessions
     ]);
 
     $this->travel(29)->minutes();
-    $this->get(route('profile.edit'))->assertOk();
+    $this->get(route('settings.profile.edit'))->assertOk();
 
     $this->travel(31)->minutes();
-    $this->get(route('profile.edit'))->assertRedirect(route('login'));
+    $this->get(route('settings.profile.edit'))->assertRedirect(route('login'));
     $this->assertGuest();
 
     $customer = User::factory()->create();
@@ -53,11 +53,11 @@ test('absolute timeout expires staff session after 12 hours even with activity a
 
     for ($step = 1; $step <= 36; $step++) {
         $this->travel(20)->minutes();
-        $this->get(route('profile.edit'))->assertOk();
+        $this->get(route('settings.profile.edit'))->assertOk();
     }
 
     $this->travel(5)->minutes();
-    $this->get(route('profile.edit'))->assertRedirect(route('login'));
+    $this->get(route('settings.profile.edit'))->assertRedirect(route('login'));
     $this->assertGuest();
 
     $customer = User::factory()->create();

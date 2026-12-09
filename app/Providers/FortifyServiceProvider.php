@@ -5,29 +5,37 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\Auth\AuthenticateUser;
+use App\Actions\Auth\RevokeUserSessions;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Enums\AuditCategory;
 use App\Http\Responses\LoginResponse;
+use App\Http\Responses\NeutralPasswordResetLinkResponse;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Models\User;
+use App\Notifications\PasswordChangedNotification;
 use App\Support\AuditLogger;
 use App\Support\LoginThrottle;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -40,6 +48,8 @@ class FortifyServiceProvider extends ServiceProvider
 
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
+        $this->app->singleton(SuccessfulPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
+        $this->app->singleton(FailedPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
     }
 
     /**
@@ -88,6 +98,32 @@ class FortifyServiceProvider extends ServiceProvider
                 subjectId: $event->user->id,
                 request: $request,
             );
+        });
+
+        Event::listen(PasswordReset::class, function (PasswordReset $event): void {
+            if (! $event->user instanceof User) {
+                return;
+            }
+
+            $this->app->make(RevokeUserSessions::class)->handle($event->user);
+
+            $this->app->make(AuditLogger::class)->log(
+                category: AuditCategory::Auth,
+                event: 'auth.password_reset_completed',
+                actor: $event->user,
+                subjectType: User::class,
+                subjectId: $event->user->id,
+                request: request(),
+            );
+
+            try {
+                $event->user->notify(new PasswordChangedNotification('reset'));
+            } catch (Throwable $exception) {
+                Log::warning('Failed to enqueue password reset confirmation notification.', [
+                    'user_ulid' => $event->user->ulid,
+                    'exception' => $exception::class,
+                ]);
+            }
         });
     }
 
@@ -228,6 +264,48 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             return $limits;
+        });
+
+        RateLimiter::for('password-reset', function (Request $request): array {
+            $ip = (string) $request->ip();
+
+            if ($request->isMethod('GET')) {
+                return [
+                    Limit::perHour(30)->by('password-reset-get-ip|'.$ip),
+                ];
+            }
+
+            $rawEmail = $request->input(Fortify::email());
+            $normalizedEmail = is_string($rawEmail) ? Str::lower(trim($rawEmail)) : '';
+            $auditLogger = $this->app->make(AuditLogger::class);
+
+            if ($request->routeIs('password.email')) {
+                $limits = [
+                    Limit::perHour(5)->by('password-reset-req-ip|'.$ip),
+                ];
+
+                if ($normalizedEmail !== '') {
+                    $limits[] = Limit::perMinute(1)->by('password-reset-req-email|'.$auditLogger->emailHmac($normalizedEmail));
+                }
+
+                return $limits;
+            }
+
+            if ($request->routeIs('password.update')) {
+                $limits = [
+                    Limit::perHour(10)->by('password-reset-sub-ip|'.$ip),
+                ];
+
+                if ($normalizedEmail !== '') {
+                    $limits[] = Limit::perMinute(5)->by('password-reset-sub-email|'.$auditLogger->emailHmac($normalizedEmail));
+                }
+
+                return $limits;
+            }
+
+            return [
+                Limit::perHour(10)->by('password-reset-other-ip|'.$ip),
+            ];
         });
     }
 }

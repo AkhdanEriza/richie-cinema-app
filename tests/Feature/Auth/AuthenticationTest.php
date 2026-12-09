@@ -69,7 +69,7 @@ test('users authenticate, regenerate session, log audit, and redirect by role', 
     $this->post(route('login.store'), [
         'email' => $adminWithout2fa->email,
         'password' => 'password',
-    ])->assertRedirect('/settings/security');
+    ])->assertRedirect(route('settings.two-factor.show', absolute: false));
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [
