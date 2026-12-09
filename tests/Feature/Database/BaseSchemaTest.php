@@ -58,6 +58,7 @@ it('configures users table columns, constraints, ulids, and mass-assignment guar
         ->and($columnMap['name']->COLUMN_TYPE)->toBe('varchar(120)')
         ->and($columnMap['email_verified_at']->COLUMN_TYPE)->toBe('datetime')
         ->and($columnMap['email_verified_at']->IS_NULLABLE)->toBe('YES')
+        ->and($columnMap['password']->IS_NULLABLE)->toBe('YES')
         ->and($columnMap['role']->COLUMN_TYPE)->toBe('varchar(20)')
         ->and($columnMap['role']->COLUMN_DEFAULT)->toBe('customer')
         ->and($columnMap['locked_at']->COLUMN_TYPE)->toBe('datetime')
@@ -85,7 +86,21 @@ it('configures users table columns, constraints, ulids, and mass-assignment guar
     expect($user->id)->toBeInt()
         ->and(Str::isUlid($user->ulid))->toBeTrue()
         ->and($user->role)->toBe(UserRole::Customer)
-        ->and($user->locked_at)->toBeNull();
+        ->and($user->locked_at)->toBeNull()
+        ->and($user->hasUsablePassword())->toBeTrue();
+
+    $invitedStaff = User::query()->forceCreate([
+        'ulid' => strtolower((string) Str::ulid()),
+        'name' => 'Invited Admin',
+        'email' => 'invited-admin@example.com',
+        'password' => null,
+        'role' => UserRole::CinemaAdmin,
+    ]);
+
+    $invitedStaff->refresh();
+
+    expect($invitedStaff->password)->toBeNull()
+        ->and($invitedStaff->hasUsablePassword())->toBeFalse();
 
     expect(fn (): int => DB::table('users')
         ->where('id', $user->id)
@@ -154,7 +169,7 @@ it('creates audit_logs table with indexes, check constraint, restrict fk, and ap
 });
 
 it('drops unused database infrastructure tables while keeping required framework tables', function (): void {
-    foreach (['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches'] as $droppedTable) {
+    foreach (['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'passkeys'] as $droppedTable) {
         expect(Schema::hasTable($droppedTable))->toBeFalse();
     }
 
