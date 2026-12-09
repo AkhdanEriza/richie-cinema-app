@@ -227,6 +227,7 @@ it('enforces vitest, pest route tests, and least-privilege workflow permissions'
     $vitestJob = extractCiJobSection($workflow, 'vitest');
     expect($vitestJob)
         ->toContain("if: github.event_name != 'schedule'")
+        ->toContain('php artisan wayfinder:generate --with-form')
         ->toContain('npm ci')
         ->toContain('npm run test');
 
