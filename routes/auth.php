@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\StaffInvitationController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -107,8 +108,8 @@ Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware,
             ->name('two-factor.login.store');
 
         $twoFactorMiddleware = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword')
-            ? [$authMiddleware.':'.$guard, 'account.not-locked', 'session.policy', 'password.confirm']
-            : [$authMiddleware.':'.$guard, 'account.not-locked', 'session.policy'];
+            ? [$authMiddleware.':'.$guard, 'account.not-locked', 'session.policy', 'password.confirm', 'throttle:two-factor']
+            : [$authMiddleware.':'.$guard, 'account.not-locked', 'session.policy', 'throttle:two-factor'];
 
         Route::post('/user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'store'])
             ->middleware($twoFactorMiddleware)
@@ -138,4 +139,12 @@ Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware,
             ->middleware($twoFactorMiddleware)
             ->name('two-factor.regenerate-recovery-codes');
     }
+
+    Route::get('/invitations/{user:ulid}/accept', [StaffInvitationController::class, 'show'])
+        ->middleware(['signed', 'throttle:password-reset'])
+        ->name('invitations.accept.show');
+
+    Route::post('/invitations/{user:ulid}/accept', [StaffInvitationController::class, 'store'])
+        ->middleware(['signed', 'throttle:password-reset'])
+        ->name('invitations.accept.store');
 });

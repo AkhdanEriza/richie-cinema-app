@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Notifications\PasswordChangedNotification;
 use App\Support\AuditLogger;
 use App\Support\LoginThrottle;
+use App\Support\TwoFactorAuthenticationProvider;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,7 +32,12 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as TwoFactorAuthenticationProviderContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
+use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
+use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,6 +56,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(TwoFactorLoginResponseContract::class, TwoFactorLoginResponse::class);
         $this->app->singleton(SuccessfulPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
         $this->app->singleton(FailedPasswordResetLinkRequestResponse::class, NeutralPasswordResetLinkResponse::class);
+        $this->app->singleton(TwoFactorAuthenticationProviderContract::class, TwoFactorAuthenticationProvider::class);
     }
 
     /**
@@ -125,6 +132,92 @@ class FortifyServiceProvider extends ServiceProvider
                 ]);
             }
         });
+
+        Event::listen(TwoFactorAuthenticationConfirmed::class, function (TwoFactorAuthenticationConfirmed $event): void {
+            /** @var mixed $user */
+            $user = $event->user;
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $request = request();
+            $this->app->make(RevokeUserSessions::class)->handle($user, $request);
+
+            if ($request->hasSession()) {
+                $request->session()->regenerate();
+            }
+
+            $this->app->make(AuditLogger::class)->log(
+                category: AuditCategory::Auth,
+                event: 'auth.two_factor_enabled',
+                actor: $user,
+                subjectType: User::class,
+                subjectId: $user->id,
+                request: $request,
+            );
+        });
+
+        Event::listen(TwoFactorAuthenticationDisabled::class, function (TwoFactorAuthenticationDisabled $event): void {
+            /** @var mixed $user */
+            $user = $event->user;
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $request = request();
+            $this->app->make(RevokeUserSessions::class)->handle($user, $request);
+
+            $this->app->make(AuditLogger::class)->log(
+                category: AuditCategory::Auth,
+                event: 'auth.two_factor_disabled',
+                actor: $user,
+                subjectType: User::class,
+                subjectId: $user->id,
+                request: $request,
+            );
+        });
+
+        Event::listen(TwoFactorAuthenticationFailed::class, function (TwoFactorAuthenticationFailed $event): void {
+            /** @var mixed $user */
+            $user = $event->user;
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $request = request();
+
+            $this->app->make(AuditLogger::class)->log(
+                category: AuditCategory::Auth,
+                event: 'auth.two_factor_challenge_failed',
+                subjectType: User::class,
+                subjectId: $user->id,
+                request: $request,
+                metadata: [
+                    'method' => $request->filled('recovery_code') ? 'recovery_code' : 'totp',
+                ],
+            );
+        });
+
+        Event::listen(RecoveryCodeReplaced::class, function (RecoveryCodeReplaced $event): void {
+            /** @var mixed $user */
+            $user = $event->user;
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $this->app->make(AuditLogger::class)->log(
+                category: AuditCategory::Auth,
+                event: 'auth.two_factor_recovery_used',
+                actor: $user,
+                subjectType: User::class,
+                subjectId: $user->id,
+                request: request(),
+            );
+        });
     }
 
     /**
@@ -165,8 +258,33 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+        RateLimiter::for('two-factor', function (Request $request): array {
+            if ($request->routeIs('two-factor.login.store')) {
+                $sessionId = $request->hasSession() ? $request->session()->getId() : (string) $request->ip();
+                $limits = [
+                    Limit::perMinute(5)->by('two-factor-session|'.$sessionId),
+                ];
+
+                $loginId = $request->hasSession() ? $request->session()->get('login.id') : null;
+
+                if (is_scalar($loginId) && (string) $loginId !== '') {
+                    $limits[] = Limit::perHour(10)->by('two-factor-account|'.(string) $loginId);
+                }
+
+                return $limits;
+            }
+
+            $actorKey = (string) ($request->user()?->getKey() ?? $request->ip());
+
+            if ($request->routeIs('two-factor.confirm')) {
+                return [
+                    Limit::perMinute(10)->by('two-factor-confirm|'.$actorKey),
+                ];
+            }
+
+            return [
+                Limit::perMinute(20)->by('two-factor-manage|'.$actorKey),
+            ];
         });
 
         RateLimiter::for('login', function (Request $request): array {
