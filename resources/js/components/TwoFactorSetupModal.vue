@@ -43,6 +43,14 @@ const code = ref<string>('');
 
 const pinInputContainerRef = useTemplateRef('pinInputContainerRef');
 
+const qrCodeDataUri = computed<string | null>(() => {
+    if (!qrCodeSvg.value) {
+        return null;
+    }
+
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCodeSvg.value)}`;
+});
+
 const modalConfig = computed<TwoFactorConfigContent>(() => {
     if (props.twoFactorEnabled) {
         return {
@@ -161,7 +169,7 @@ watch(
                                 class="relative mx-auto aspect-square w-64 overflow-hidden rounded-lg border border-border"
                             >
                                 <div
-                                    v-if="!qrCodeSvg"
+                                    v-if="!qrCodeDataUri"
                                     class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-background"
                                 >
                                     <Spinner class="size-6" />
@@ -170,9 +178,12 @@ watch(
                                     v-else
                                     class="relative z-10 overflow-hidden border p-5"
                                 >
-                                    <div
-                                        v-html="qrCodeSvg"
-                                        class="flex aspect-square size-full items-center justify-center"
+                                    <img
+                                        :src="qrCodeDataUri"
+                                        alt="Two-factor authentication QR code"
+                                        width="216"
+                                        height="216"
+                                        class="aspect-square size-full object-contain"
                                         :style="{
                                             filter:
                                                 resolvedAppearance === 'dark'
