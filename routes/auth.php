@@ -25,115 +25,117 @@ $authMiddleware = is_string($configuredAuth = config('fortify.auth_middleware'))
 $loginLimiter = is_string($configuredLoginLimiter = config('fortify.limiters.login')) ? $configuredLoginLimiter : null;
 $twoFactorLimiter = is_string($configuredTwoFactorLimiter = config('fortify.limiters.two-factor')) ? $configuredTwoFactorLimiter : null;
 
-Route::get('/login', [AuthenticatedSessionController::class, 'create'])
-    ->middleware(['guest:'.$guard])
-    ->name('login');
-
-Route::post('/login', [AuthenticatedSessionController::class, 'store'])
-    ->middleware(array_filter([
-        'guest:'.$guard,
-        $loginLimiter !== null ? 'throttle:'.$loginLimiter : null,
-    ]))
-    ->name('login.store');
-
-Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
-    ->middleware([$authMiddleware.':'.$guard])
-    ->name('logout');
-
-if (Features::enabled(Features::resetPasswords())) {
-    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])
+Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware, $loginLimiter, $twoFactorLimiter): void {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])
         ->middleware(['guest:'.$guard])
-        ->name('password.request');
+        ->name('login');
 
-    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->middleware(['guest:'.$guard])
-        ->name('password.email');
-
-    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
-        ->middleware(['guest:'.$guard])
-        ->name('password.reset');
-
-    Route::post('/reset-password', [NewPasswordController::class, 'store'])
-        ->middleware(['guest:'.$guard])
-        ->name('password.update');
-}
-
-if (Features::enabled(Features::registration())) {
-    Route::get('/register', [RegisteredUserController::class, 'create'])
-        ->middleware(['guest:'.$guard])
-        ->name('register');
-
-    Route::post('/register', [RegisteredUserController::class, 'store'])
-        ->middleware(['guest:'.$guard, 'throttle:register'])
-        ->name('register.store');
-}
-
-if (Features::enabled(Features::emailVerification())) {
-    Route::get('/email/verify', EmailVerificationPromptController::class)
-        ->name('verification.notice');
-
-    Route::get('/email/verify/{ulid}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:verification'])
-        ->name('verification.verify');
-
-    Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware(['throttle:verification'])
-        ->name('verification.send');
-}
-
-Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])
-    ->middleware([$authMiddleware.':'.$guard])
-    ->name('password.confirm');
-
-Route::get('/user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])
-    ->middleware([$authMiddleware.':'.$guard])
-    ->name('password.confirmation');
-
-Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])
-    ->middleware([$authMiddleware.':'.$guard])
-    ->name('password.confirm.store');
-
-if (Features::enabled(Features::twoFactorAuthentication())) {
-    Route::get('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'create'])
-        ->middleware(['guest:'.$guard])
-        ->name('two-factor.login');
-
-    Route::post('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware(array_filter([
             'guest:'.$guard,
-            $twoFactorLimiter !== null ? 'throttle:'.$twoFactorLimiter : null,
+            $loginLimiter !== null ? 'throttle:'.$loginLimiter : null,
         ]))
-        ->name('two-factor.login.store');
+        ->name('login.store');
 
-    $twoFactorMiddleware = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword')
-        ? [$authMiddleware.':'.$guard, 'password.confirm']
-        : [$authMiddleware.':'.$guard];
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+        ->middleware([$authMiddleware.':'.$guard])
+        ->name('logout');
 
-    Route::post('/user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'store'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.enable');
+    if (Features::enabled(Features::resetPasswords())) {
+        Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])
+            ->middleware(['guest:'.$guard])
+            ->name('password.request');
 
-    Route::post('/user/confirmed-two-factor-authentication', [ConfirmedTwoFactorAuthenticationController::class, 'store'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.confirm');
+        Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
+            ->middleware(['guest:'.$guard])
+            ->name('password.email');
 
-    Route::delete('/user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'destroy'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.disable');
+        Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
+            ->middleware(['guest:'.$guard])
+            ->name('password.reset');
 
-    Route::get('/user/two-factor-qr-code', [TwoFactorQrCodeController::class, 'show'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.qr-code');
+        Route::post('/reset-password', [NewPasswordController::class, 'store'])
+            ->middleware(['guest:'.$guard])
+            ->name('password.update');
+    }
 
-    Route::get('/user/two-factor-secret-key', [TwoFactorSecretKeyController::class, 'show'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.secret-key');
+    if (Features::enabled(Features::registration())) {
+        Route::get('/register', [RegisteredUserController::class, 'create'])
+            ->middleware(['guest:'.$guard])
+            ->name('register');
 
-    Route::get('/user/two-factor-recovery-codes', [RecoveryCodeController::class, 'index'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.recovery-codes');
+        Route::post('/register', [RegisteredUserController::class, 'store'])
+            ->middleware(['guest:'.$guard, 'throttle:register'])
+            ->name('register.store');
+    }
 
-    Route::post('/user/two-factor-recovery-codes', [RecoveryCodeController::class, 'store'])
-        ->middleware($twoFactorMiddleware)
-        ->name('two-factor.regenerate-recovery-codes');
-}
+    if (Features::enabled(Features::emailVerification())) {
+        Route::get('/email/verify', EmailVerificationPromptController::class)
+            ->name('verification.notice');
+
+        Route::get('/email/verify/{ulid}/{hash}', VerifyEmailController::class)
+            ->middleware(['signed', 'throttle:verification'])
+            ->name('verification.verify');
+
+        Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+            ->middleware(['throttle:verification'])
+            ->name('verification.send');
+    }
+
+    Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])
+        ->middleware([$authMiddleware.':'.$guard])
+        ->name('password.confirm');
+
+    Route::get('/user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])
+        ->middleware([$authMiddleware.':'.$guard])
+        ->name('password.confirmation');
+
+    Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware([$authMiddleware.':'.$guard])
+        ->name('password.confirm.store');
+
+    if (Features::enabled(Features::twoFactorAuthentication())) {
+        Route::get('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'create'])
+            ->middleware(['guest:'.$guard])
+            ->name('two-factor.login');
+
+        Route::post('/two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])
+            ->middleware(array_filter([
+                'guest:'.$guard,
+                $twoFactorLimiter !== null ? 'throttle:'.$twoFactorLimiter : null,
+            ]))
+            ->name('two-factor.login.store');
+
+        $twoFactorMiddleware = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword')
+            ? [$authMiddleware.':'.$guard, 'account.not-locked', 'session.policy', 'password.confirm']
+            : [$authMiddleware.':'.$guard, 'account.not-locked', 'session.policy'];
+
+        Route::post('/user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'store'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.enable');
+
+        Route::post('/user/confirmed-two-factor-authentication', [ConfirmedTwoFactorAuthenticationController::class, 'store'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.confirm');
+
+        Route::delete('/user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'destroy'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.disable');
+
+        Route::get('/user/two-factor-qr-code', [TwoFactorQrCodeController::class, 'show'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.qr-code');
+
+        Route::get('/user/two-factor-secret-key', [TwoFactorSecretKeyController::class, 'show'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.secret-key');
+
+        Route::get('/user/two-factor-recovery-codes', [RecoveryCodeController::class, 'index'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.recovery-codes');
+
+        Route::post('/user/two-factor-recovery-codes', [RecoveryCodeController::class, 'store'])
+            ->middleware($twoFactorMiddleware)
+            ->name('two-factor.regenerate-recovery-codes');
+    }
+});
