@@ -307,6 +307,21 @@ jobs:
       - name: Run database migrations
         run: php artisan migrate --force
 
+      - name: Provision database users and verify per-table grants
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: richie_cinema_test
+          MYSQL_ROOT_PASSWORD: ci_throwaway_not_a_secret
+          DB_APP_PASSWORD: ci_throwaway_not_a_secret
+          DB_MIGRATOR_PASSWORD: ci_throwaway_not_a_secret
+          DB_BACKUP_PASSWORD: ci_throwaway_not_a_secret
+        run: |
+          command -v mysql >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y mysql-client)
+          sh docker/mysql/init/02-create-database-users.sh
+          sh docker/mysql/grants.sh --apply
+          sh docker/mysql/grants.sh --check
+
       - name: Run Pest test suite with coverage
         run: vendor/bin/pest --coverage --min=70 --coverage-clover="${{ runner.temp }}/clover.xml"
 
