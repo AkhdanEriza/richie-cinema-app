@@ -22,32 +22,40 @@ const props = defineProps<{
 </script>
 
 <template>
-    <Head title="Aktifkan akun staf" />
+    <Head title="Aktifkan Akun Staf" />
 
-    <p class="mb-4 text-sm text-muted-foreground">
+    <p class="mb-5 text-sm leading-relaxed text-muted-foreground">
         Halo <span class="font-medium text-foreground">{{ props.name }}</span>,
-        buat password minimal 12 karakter untuk mengaktifkan akun kamu.
+        buat password untuk mengaktifkan akun kamu.
     </p>
 
     <Form
         :action="props.submitUrl"
         method="post"
         :reset-on-success="['password', 'password_confirmation']"
-        class="flex flex-col gap-6"
+        class="flex flex-col gap-5"
         v-slot="{ errors, processing }"
     >
-        <div class="grid gap-6">
+        <div class="grid gap-5">
             <div class="grid gap-2">
                 <Label for="password">Password baru</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     required
-                    autofocus
+                    v-focus
                     autocomplete="new-password"
                     placeholder="Minimal 12 karakter"
                     :passwordrules="props.passwordRules"
+                    aria-describedby="invite-password-hint"
+                    :aria-invalid="Boolean(errors.password)"
                 />
+                <p
+                    id="invite-password-hint"
+                    class="text-xs text-muted-foreground"
+                >
+                    Minimal 12 karakter. Boleh memakai spasi atau frase.
+                </p>
                 <InputError :message="errors.password" />
             </div>
 
@@ -60,18 +68,19 @@ const props = defineProps<{
                     autocomplete="new-password"
                     placeholder="Ulangi password baru"
                     :passwordrules="props.passwordRules"
+                    :aria-invalid="Boolean(errors.password_confirmation)"
                 />
                 <InputError :message="errors.password_confirmation" />
             </div>
 
             <Button
                 type="submit"
-                class="w-full"
+                class="min-h-11 w-full bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
                 :disabled="processing"
                 data-test="accept-invitation-button"
             >
                 <Spinner v-if="processing" />
-                Aktifkan akun
+                <span>Aktifkan Akun</span>
             </Button>
         </div>
     </Form>

@@ -11,8 +11,8 @@ import { update } from '@/routes/password';
 
 defineOptions({
     layout: {
-        title: 'Reset password',
-        description: 'Please enter your new password below',
+        title: 'Atur ulang password',
+        description: 'Buat password baru untuk akun Richie Cinema kamu',
     },
 });
 
@@ -26,7 +26,7 @@ const inputEmail = ref(props.email);
 </script>
 
 <template>
-    <Head title="Reset password" />
+    <Head title="Atur Ulang Password" />
 
     <Form
         v-bind="update.form()"
@@ -34,56 +34,68 @@ const inputEmail = ref(props.email);
         :reset-on-success="['password', 'password_confirmation']"
         v-slot="{ errors, processing }"
     >
-        <div class="grid gap-6">
+        <div class="grid gap-5">
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">Alamat email</Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
                     autocomplete="email"
                     v-model="inputEmail"
-                    class="mt-1 block w-full"
+                    class="min-h-11 bg-muted"
                     readonly
+                    :aria-invalid="Boolean(errors.email)"
                 />
-                <InputError :message="errors.email" class="mt-2" />
+                <InputError :message="errors.email" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">Password baru</Label>
                 <PasswordInput
                     id="password"
                     name="password"
+                    required
                     autocomplete="new-password"
-                    class="mt-1 block w-full"
-                    autofocus
-                    placeholder="Password"
+                    v-focus
+                    placeholder="Minimal 12 karakter"
                     :passwordrules="passwordRules"
+                    aria-describedby="reset-password-hint"
+                    :aria-invalid="Boolean(errors.password)"
                 />
+                <p
+                    id="reset-password-hint"
+                    class="text-xs text-muted-foreground"
+                >
+                    Minimal 12 karakter. Boleh memakai spasi atau frase.
+                </p>
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation"> Confirm password </Label>
+                <Label for="password_confirmation"
+                    >Konfirmasi password baru</Label
+                >
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
+                    required
                     autocomplete="new-password"
-                    class="mt-1 block w-full"
-                    placeholder="Confirm password"
+                    placeholder="Ulangi password baru"
                     :passwordrules="passwordRules"
+                    :aria-invalid="Boolean(errors.password_confirmation)"
                 />
                 <InputError :message="errors.password_confirmation" />
             </div>
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="min-h-11 w-full bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
                 :disabled="processing"
                 data-test="reset-password-button"
             >
                 <Spinner v-if="processing" />
-                Reset password
+                <span>Simpan Password Baru</span>
             </Button>
         </div>
     </Form>

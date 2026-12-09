@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import { Clapperboard } from '@lucide/vue';
 import { home } from '@/routes';
 
 defineProps<{
@@ -11,32 +11,59 @@ defineProps<{
 
 <template>
     <div
-        class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10"
+        class="flex min-h-svh flex-col items-center justify-center bg-[var(--surface)] px-4 py-8 sm:px-6 md:py-12"
     >
-        <div class="w-full max-w-sm">
-            <div class="flex flex-col gap-8">
-                <div class="flex flex-col items-center gap-4">
+        <a
+            href="#main-content"
+            class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        >
+            Lewati ke konten
+        </a>
+
+        <div class="w-full max-w-md">
+            <div
+                class="rounded-2xl border border-border/35 bg-card p-6 shadow-sm sm:p-8"
+            >
+                <div class="mb-6 flex flex-col items-center gap-4 text-center">
                     <Link
                         :href="home()"
-                        class="flex flex-col items-center gap-2 font-medium"
+                        class="inline-flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-1 text-foreground transition-colors hover:text-primary"
                     >
-                        <div
-                            class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
+                        <span
+                            class="flex size-10 items-center justify-center rounded-xl bg-[var(--primary-soft-bg)] text-primary"
+                            aria-hidden="true"
                         >
-                            <AppLogoIcon
-                                class="size-9 fill-current text-[var(--foreground)] dark:text-white"
-                            />
-                        </div>
-                        <span class="sr-only">{{ title }}</span>
+                            <Clapperboard class="size-5" />
+                        </span>
+                        <span class="text-left leading-tight">
+                            <span
+                                class="block text-base font-bold tracking-tight"
+                                >Richie Cinema</span
+                            >
+                            <span class="block text-xs text-muted-foreground"
+                                >Cek jadwal, pilih kursi, langsung nonton.</span
+                            >
+                        </span>
                     </Link>
-                    <div class="space-y-2 text-center">
-                        <h1 class="text-xl font-medium">{{ title }}</h1>
-                        <p class="text-center text-sm text-muted-foreground">
+
+                    <div class="space-y-1.5">
+                        <h1
+                            class="text-2xl font-semibold tracking-tight text-foreground"
+                        >
+                            {{ title }}
+                        </h1>
+                        <p
+                            v-if="description"
+                            class="text-sm leading-relaxed text-muted-foreground"
+                        >
                             {{ description }}
                         </p>
                     </div>
                 </div>
-                <slot />
+
+                <main id="main-content" tabindex="-1" class="outline-none">
+                    <slot />
+                </main>
             </div>
         </div>
     </div>

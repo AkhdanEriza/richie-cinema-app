@@ -11,8 +11,9 @@ import { email } from '@/routes/password';
 
 defineOptions({
     layout: {
-        title: 'Forgot password',
-        description: 'Enter your email to receive a password reset link',
+        title: 'Lupa password?',
+        description:
+            'Masukkan email kamu untuk menerima tautan atur ulang password',
     },
 });
 
@@ -22,45 +23,53 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Forgot password" />
+    <Head title="Lupa Password" />
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        role="status"
+        aria-live="polite"
+        class="mb-5 rounded-lg bg-[var(--success-bg)] px-4 py-3 text-center text-sm font-medium text-[var(--success-text)]"
     >
         {{ status }}
     </div>
 
-    <div class="space-y-6">
-        <Form v-bind="email.form()" v-slot="{ errors, processing }">
+    <div class="space-y-5">
+        <Form
+            v-bind="email.form()"
+            class="space-y-5"
+            v-slot="{ errors, processing }"
+        >
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">Alamat email</Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
-                    autocomplete="off"
+                    required
+                    autocomplete="email"
                     v-focus
-                    placeholder="email@example.com"
+                    placeholder="nama@contoh.com"
+                    class="min-h-11"
+                    :aria-invalid="Boolean(errors.email)"
                 />
                 <InputError :message="errors.email" />
             </div>
 
-            <div class="my-6 flex items-center justify-start">
-                <Button
-                    class="w-full"
-                    :disabled="processing"
-                    data-test="email-password-reset-link-button"
-                >
-                    <Spinner v-if="processing" />
-                    Email password reset link
-                </Button>
-            </div>
+            <Button
+                type="submit"
+                class="min-h-11 w-full bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                :disabled="processing"
+                data-test="email-password-reset-link-button"
+            >
+                <Spinner v-if="processing" />
+                <span>Kirim Tautan Atur Ulang</span>
+            </Button>
         </Form>
 
-        <div class="space-x-1 text-center text-sm text-muted-foreground">
-            <span>Or, return to</span>
-            <TextLink :href="login()">log in</TextLink>
+        <div class="text-center text-sm text-muted-foreground">
+            <span>Sudah ingat? </span>
+            <TextLink :href="login()">Kembali ke halaman masuk</TextLink>
         </div>
     </div>
 </template>

@@ -27,7 +27,4 @@ Route::middleware(['auth', 'account.not-locked', 'session.policy', 'no-store'])-
 
     Route::get('settings/two-factor', [TwoFactorController::class, 'show'])
         ->name('settings.two-factor.show');
-
-    Route::inertia('settings/appearance', 'settings/Appearance')
-        ->name('appearance.edit');
 });

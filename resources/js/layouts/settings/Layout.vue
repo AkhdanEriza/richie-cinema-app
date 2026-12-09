@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editPassword } from '@/routes/settings/password';
 import { edit as editProfile } from '@/routes/settings/profile';
 import { show as showTwoFactor } from '@/routes/settings/two-factor';
@@ -23,10 +22,6 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Two-Factor Auth',
         href: showTwoFactor(),
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
     },
 ];
 
