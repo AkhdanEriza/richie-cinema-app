@@ -1,0 +1,2 @@
+# False positive: fictional Indonesian password fixture for email-substring rejection (T-AU-04)
+7503e8b79d11f638dafc4871dea3bdbaf3443d37:tests/Feature/Auth/PasswordPolicyAndHashingTest.php:generic-api-key:53

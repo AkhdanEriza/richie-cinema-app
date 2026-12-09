@@ -49,6 +49,16 @@ test('invited staff has no default password, activates via 24h signed link, and 
     expect($inviteAudit)->not->toBeNull()
         ->and($inviteAudit?->category)->toBe(AuditCategory::Auth);
 
+    app(InviteStaffUser::class)->resend($invited, $superAdmin);
+    Notification::assertSentToTimes($invited, StaffInvitationNotification::class, 2);
+
+    $resentAudit = AuditLog::query()
+        ->where('event', 'auth.staff_invited')
+        ->where('subject_id', $invited->id)
+        ->orderByDesc('id')
+        ->first();
+    expect($resentAudit?->metadata['resent'] ?? null)->toBeTrue();
+
     // Unactivated account cannot log in with common defaults
     $this->post(route('login.store'), [
         'email' => $invited->email,
@@ -94,6 +104,10 @@ test('invited staff has no default password, activates via 24h signed link, and 
     expect($invited->hasUsablePassword())->toBeTrue()
         ->and(Hash::check('cahaya senja di cikarang', (string) $invited->password))->toBeTrue()
         ->and($invited->email_verified_at)->not->toBeNull();
+
+    // Resend after activation is a no-op
+    app(InviteStaffUser::class)->resend($invited, $superAdmin);
+    Notification::assertSentToTimes($invited, StaffInvitationNotification::class, 2);
 
     // Reusing the same signed URL afterward redirects without changing password
     $this->get($signedUrl)->assertRedirect(route('login'));

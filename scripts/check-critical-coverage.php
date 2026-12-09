@@ -6,6 +6,7 @@ const CRITICAL_MODULES = [
     'app/Actions/Booking',
     'app/Actions/Payment',
     'app/Actions/Ticket',
+    'app/Actions/Auth',
     'app/Actions/Fortify',
 ];
 

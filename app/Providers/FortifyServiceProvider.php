@@ -6,7 +6,6 @@ namespace App\Providers;
 
 use App\Actions\Auth\AuthenticateUser;
 use App\Actions\Auth\RevokeUserSessions;
-use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Enums\AuditCategory;
 use App\Http\Responses\LoginResponse;
@@ -78,7 +77,6 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::authenticateThrough(static fn (): array => [
             AuthenticateUser::class,
         ]);

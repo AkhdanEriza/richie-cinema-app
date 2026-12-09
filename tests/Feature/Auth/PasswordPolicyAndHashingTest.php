@@ -50,7 +50,7 @@ it('rejects passwords shorter than 12 characters, longer than 128 characters, co
     expect($longValidator->fails())->toBeTrue();
 
     $identityEmailValidator = Validator::make(
-        ['password' => 'rahasia-budi.santoso-123'],
+        ['password' => 'sandi budi.santoso satu'],
         ['password' => makePasswordRules('budi.santoso@example.com', 'Budi Santoso')],
     );
     expect($identityEmailValidator->fails())->toBeTrue();
