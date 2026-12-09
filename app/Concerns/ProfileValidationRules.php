@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Concerns;
 
 use App\Models\User;
+use App\Rules\PersonName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -31,7 +32,7 @@ trait ProfileValidationRules
      */
     protected function nameRules(): array
     {
-        return ['required', 'string', 'max:255'];
+        return ['required', 'string', 'max:120', new PersonName];
     }
 
     /**
@@ -39,16 +40,22 @@ trait ProfileValidationRules
      *
      * @return array<int, Unique|ValidationRule|array<mixed>|string>
      */
-    protected function emailRules(?int $userId = null): array
+    protected function emailRules(?int $userId = null, bool $checkUnique = true): array
     {
-        return [
+        $rules = [
             'required',
             'string',
-            'email',
+            'lowercase',
+            'email:rfc',
             'max:255',
-            $userId === null
-                ? Rule::unique(User::class)
-                : Rule::unique(User::class)->ignore($userId),
         ];
+
+        if ($checkUnique) {
+            $rules[] = $userId === null
+                ? Rule::unique(User::class)
+                : Rule::unique(User::class)->ignore($userId);
+        }
+
+        return $rules;
     }
 }

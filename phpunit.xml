@@ -33,6 +33,7 @@
         <env name="REDIS_DB" value="2"/>
         <env name="REDIS_CACHE_DB" value="3"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_ENCRYPT" value="true"/>
         <env name="HASH_DRIVER" value="argon2id"/>
         <env name="HASH_MEMORY_KIB" value="1024"/>
         <env name="HASH_TIME" value="1"/>
