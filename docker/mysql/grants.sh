@@ -3,7 +3,6 @@ set -eu
 
 RW_TABLES="
 failed_jobs
-passkeys
 password_reset_tokens
 users
 "

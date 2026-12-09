@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
 import { Eye, EyeOff, LockKeyhole, RefreshCw } from '@lucide/vue';
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
+import { nextTick, ref, useTemplateRef } from 'vue';
 import AlertError from '@/components/AlertError.vue';
+import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -12,13 +13,14 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
+import { confirm as confirmPassword } from '@/routes/password';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 const { recoveryCodesList, fetchRecoveryCodes, errors } = useTwoFactorAuth();
 const isRecoveryCodesVisible = ref<boolean>(false);
 const recoveryCodeSectionRef = useTemplateRef('recoveryCodeSectionRef');
 
-const toggleRecoveryCodesVisibility = async () => {
+const toggleRecoveryCodesVisibility = async (): Promise<void> => {
     if (!isRecoveryCodesVisible.value && !recoveryCodesList.value.length) {
         await fetchRecoveryCodes();
     }
@@ -30,36 +32,40 @@ const toggleRecoveryCodesVisibility = async () => {
         recoveryCodeSectionRef.value?.scrollIntoView({ behavior: 'smooth' });
     }
 };
-
-onMounted(async () => {
-    if (!recoveryCodesList.value.length) {
-        await fetchRecoveryCodes();
-    }
-});
 </script>
 
 <template>
     <Card class="w-full">
         <CardHeader>
-            <CardTitle class="flex gap-3">
-                <LockKeyhole class="size-4" />2FA recovery codes
+            <CardTitle class="flex items-center gap-2.5">
+                <LockKeyhole class="size-4 shrink-0" aria-hidden="true" />
+                <span>Kode pemulihan 2FA</span>
             </CardTitle>
             <CardDescription>
-                Recovery codes let you regain access if you lose your 2FA
-                device. Store them in a secure password manager.
+                Kode pemulihan dipakai untuk masuk bila perangkat autentikator
+                kamu hilang. Simpan di pengelola password atau tempat aman.
             </CardDescription>
         </CardHeader>
         <CardContent>
             <div
-                class="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
             >
-                <Button @click="toggleRecoveryCodesVisibility" class="w-fit">
+                <Button
+                    type="button"
+                    class="min-h-11 w-fit bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                    :aria-expanded="isRecoveryCodesVisible"
+                    @click="toggleRecoveryCodesVisibility"
+                >
                     <component
                         :is="isRecoveryCodesVisible ? EyeOff : Eye"
                         class="size-4"
+                        aria-hidden="true"
                     />
-                    {{ isRecoveryCodesVisible ? 'Hide' : 'View' }} recovery
-                    codes
+                    <span>{{
+                        isRecoveryCodesVisible
+                            ? 'Sembunyikan Kode Pemulihan'
+                            : 'Lihat Kode Pemulihan'
+                    }}</span>
                 </Button>
 
                 <Form
@@ -73,29 +79,32 @@ onMounted(async () => {
                     <Button
                         variant="secondary"
                         type="submit"
+                        class="min-h-11"
                         :disabled="processing"
                     >
-                        <RefreshCw /> Regenerate codes
+                        <RefreshCw aria-hidden="true" />
+                        <span>Buat Ulang Kode</span>
                     </Button>
                 </Form>
             </div>
-            <div
-                :class="[
-                    'relative overflow-hidden transition-all duration-300',
-                    isRecoveryCodesVisible
-                        ? 'h-auto opacity-100'
-                        : 'h-0 opacity-0',
-                ]"
-            >
-                <div v-if="errors?.length" class="mt-6">
+
+            <div v-if="isRecoveryCodesVisible" class="mt-4 space-y-3">
+                <div v-if="errors?.length" class="space-y-2">
                     <AlertError :errors="errors" />
+                    <TextLink :href="confirmPassword()" class="text-sm">
+                        Konfirmasi password sekarang
+                    </TextLink>
                 </div>
-                <div v-else class="mt-3 space-y-3">
+
+                <div v-else class="space-y-3">
                     <div
                         ref="recoveryCodeSectionRef"
-                        class="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
+                        class="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm tabular-nums sm:grid-cols-2"
                     >
-                        <div v-if="!recoveryCodesList.length" class="space-y-2">
+                        <div
+                            v-if="!recoveryCodesList.length"
+                            class="col-span-full space-y-2"
+                        >
                             <div
                                 v-for="n in 8"
                                 :key="n"
@@ -110,11 +119,12 @@ onMounted(async () => {
                             {{ code }}
                         </div>
                     </div>
-                    <p class="text-xs text-muted-foreground select-none">
-                        Each recovery code can be used once to access your
-                        account and will be removed after use. If you need more,
-                        click
-                        <span class="font-bold">Regenerate codes</span> above.
+                    <p class="text-xs leading-relaxed text-muted-foreground">
+                        Setiap kode pemulihan hanya dapat dipakai satu kali.
+                        Jika perlu kode baru, tekan
+                        <span class="font-semibold text-foreground"
+                            >Buat Ulang Kode</span
+                        >.
                     </p>
                 </div>
             </div>

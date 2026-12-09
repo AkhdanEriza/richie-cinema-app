@@ -95,6 +95,7 @@ jobs:
         env:
           CACHE_STORE: array
           SESSION_DRIVER: array
+          SESSION_ENCRYPT: 'false'
         run: php artisan wayfinder:generate --with-form
 
       - name: Install Node dependencies
@@ -371,6 +372,7 @@ jobs:
         env:
           CACHE_STORE: array
           SESSION_DRIVER: array
+          SESSION_ENCRYPT: 'false'
         run: php artisan wayfinder:generate --with-form
 
       - name: Install Node dependencies

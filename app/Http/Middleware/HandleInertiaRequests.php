@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,12 +38,36 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $session = $request->hasSession() ? $request->session() : null;
+
+        $appName = config('app.name', 'Richie Cinema');
+        $locale = config('app.locale', 'id');
+
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => is_string($appName) ? $appName : 'Richie Cinema',
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user instanceof User ? [
+                    'name' => $user->name,
+                    'role' => $user->role->value,
+                    'email_verified' => $user->hasVerifiedEmail(),
+                    'two_factor_enabled' => $user->hasEnabledTwoFactorAuthentication(),
+                ] : null,
             ],
+            'flash' => [
+                'success' => $session?->get('flash.success') ?? $session?->get('status'),
+                'error' => $session?->get('flash.error'),
+                'info' => $session?->get('flash.info'),
+                'conflicts' => $session?->get('flash.conflicts', []),
+            ],
+            'app' => [
+                'name' => is_string($appName) ? $appName : 'Richie Cinema',
+                'demo_mode' => (bool) config('richie_cinema.demo.mode', false),
+                'payment_simulation' => (bool) config('richie_cinema.payment.simulation', false),
+                'locale' => is_string($locale) ? $locale : 'id',
+            ],
+            'server_now' => now()->utc()->toIso8601String(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -18,8 +18,8 @@ import {
     InputOTPGroup,
     InputOTPSlot,
 } from '@/components/ui/input-otp';
+import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { useAppearance } from '@/composables/useAppearance';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { confirm } from '@/routes/two-factor';
 import type { TwoFactorConfigContent } from '@/types';
@@ -28,8 +28,6 @@ type Props = {
     requiresConfirmation: boolean;
     twoFactorEnabled: boolean;
 };
-
-const { resolvedAppearance } = useAppearance();
 
 const props = defineProps<Props>();
 const isOpen = defineModel<boolean>('isOpen');
@@ -54,26 +52,27 @@ const qrCodeDataUri = computed<string | null>(() => {
 const modalConfig = computed<TwoFactorConfigContent>(() => {
     if (props.twoFactorEnabled) {
         return {
-            title: 'Two-factor authentication enabled',
+            title: 'Autentikasi dua faktor aktif',
             description:
-                'Two-factor authentication is now enabled. Scan the QR code or enter the setup key in your authenticator app.',
-            buttonText: 'Close',
+                'Autentikasi dua faktor sekarang aktif. Pindai kode QR atau salin kunci penyiapan di aplikasi autentikator kamu.',
+            buttonText: 'Tutup',
         };
     }
 
     if (showVerificationStep.value) {
         return {
-            title: 'Verify authentication code',
-            description: 'Enter the 6-digit code from your authenticator app',
-            buttonText: 'Continue',
+            title: 'Verifikasi kode autentikator',
+            description:
+                'Masukkan kode 6 digit dari aplikasi autentikator kamu.',
+            buttonText: 'Lanjutkan',
         };
     }
 
     return {
-        title: 'Enable two-factor authentication',
+        title: 'Aktifkan autentikasi dua faktor',
         description:
-            'To finish enabling two-factor authentication, scan the QR code or enter the setup key in your authenticator app',
-        buttonText: 'Continue',
+            'Pindai kode QR di bawah memakai aplikasi autentikator atau masukkan kunci penyiapan secara manual.',
+        buttonText: 'Lanjutkan',
     };
 });
 
@@ -103,8 +102,8 @@ const resetModalState = () => {
 
 watch(
     () => isOpen.value,
-    async (isOpen) => {
-        if (!isOpen) {
+    async (open) => {
+        if (!open) {
             resetModalState();
 
             return;
@@ -122,33 +121,10 @@ watch(
         <DialogContent class="sm:max-w-md">
             <DialogHeader class="flex items-center justify-center">
                 <div
-                    class="mb-3 w-auto rounded-full border border-border bg-card p-0.5 shadow-sm"
+                    class="mb-2 flex size-12 items-center justify-center rounded-xl bg-[var(--primary-soft-bg)] text-primary"
+                    aria-hidden="true"
                 >
-                    <div
-                        class="relative overflow-hidden rounded-full border border-border bg-muted p-2.5"
-                    >
-                        <div
-                            class="absolute inset-0 grid grid-cols-5 opacity-50"
-                        >
-                            <div
-                                v-for="i in 5"
-                                :key="`col-${i}`"
-                                class="border-r border-border last:border-r-0"
-                            />
-                        </div>
-                        <div
-                            class="absolute inset-0 grid grid-rows-5 opacity-50"
-                        >
-                            <div
-                                v-for="i in 5"
-                                :key="`row-${i}`"
-                                class="border-b border-border last:border-b-0"
-                            />
-                        </div>
-                        <ScanLine
-                            class="relative z-20 size-6 text-foreground"
-                        />
-                    </div>
+                    <ScanLine class="size-6" />
                 </div>
                 <DialogTitle>{{ modalConfig.title }}</DialogTitle>
                 <DialogDescription class="text-center">
@@ -166,7 +142,7 @@ watch(
                             class="relative mx-auto flex max-w-md items-center overflow-hidden"
                         >
                             <div
-                                class="relative mx-auto aspect-square w-64 overflow-hidden rounded-lg border border-border"
+                                class="relative mx-auto aspect-square w-60 overflow-hidden rounded-lg border border-border bg-white"
                             >
                                 <div
                                     v-if="!qrCodeDataUri"
@@ -174,75 +150,81 @@ watch(
                                 >
                                     <Spinner class="size-6" />
                                 </div>
-                                <div
-                                    v-else
-                                    class="relative z-10 overflow-hidden border p-5"
-                                >
+                                <div v-else class="relative z-10 p-4">
                                     <img
                                         :src="qrCodeDataUri"
-                                        alt="Two-factor authentication QR code"
+                                        alt="Kode QR autentikasi dua faktor"
                                         width="216"
                                         height="216"
                                         class="aspect-square size-full object-contain"
-                                        :style="{
-                                            filter:
-                                                resolvedAppearance === 'dark'
-                                                    ? 'invert(1) brightness(1.5)'
-                                                    : undefined,
-                                        }"
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div class="flex w-full items-center space-x-5">
-                            <Button class="w-full" @click="handleModalNextStep">
-                                {{ modalConfig.buttonText }}
-                            </Button>
-                        </div>
+                        <Button
+                            type="button"
+                            class="min-h-11 w-full bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                            @click="handleModalNextStep"
+                        >
+                            {{ modalConfig.buttonText }}
+                        </Button>
 
                         <div
                             class="relative flex w-full items-center justify-center"
                         >
                             <div
-                                class="absolute inset-0 top-1/2 h-px w-full bg-border"
+                                class="absolute inset-0 top-1/2 h-px w-full bg-border/40"
                             />
-                            <span class="relative bg-card px-2 py-1"
-                                >or, enter the code manually</span
+                            <span
+                                class="relative bg-card px-2 py-1 text-xs text-muted-foreground"
                             >
+                                atau masukkan kunci secara manual
+                            </span>
                         </div>
 
                         <div
-                            class="flex w-full items-center justify-center space-x-2"
+                            class="flex w-full items-stretch overflow-hidden rounded-xl border border-border"
                         >
                             <div
-                                class="flex w-full items-stretch overflow-hidden rounded-xl border border-border"
+                                v-if="!manualSetupKey"
+                                class="flex h-11 w-full items-center justify-center bg-muted p-3"
                             >
-                                <div
-                                    v-if="!manualSetupKey"
-                                    class="flex h-full w-full items-center justify-center bg-muted p-3"
-                                >
-                                    <Spinner />
-                                </div>
-                                <template v-else>
-                                    <input
-                                        type="text"
-                                        readonly
-                                        :value="manualSetupKey"
-                                        class="h-full w-full bg-background p-3 text-foreground"
-                                    />
-                                    <button
-                                        @click="copy(manualSetupKey || '')"
-                                        class="relative block h-auto border-l border-border px-3 hover:bg-muted"
-                                    >
-                                        <Check
-                                            v-if="copied"
-                                            class="w-4 text-green-500"
-                                        />
-                                        <Copy v-else class="w-4" />
-                                    </button>
-                                </template>
+                                <Spinner />
                             </div>
+                            <template v-else>
+                                <Label for="manual-setup-key" class="sr-only">
+                                    Kunci penyiapan manual
+                                </Label>
+                                <input
+                                    id="manual-setup-key"
+                                    type="text"
+                                    readonly
+                                    :value="manualSetupKey"
+                                    class="h-11 w-full bg-background px-3 font-mono text-sm text-foreground tabular-nums"
+                                />
+                                <button
+                                    type="button"
+                                    @click="copy(manualSetupKey || '')"
+                                    :aria-label="
+                                        copied
+                                            ? 'Kunci penyiapan disalin'
+                                            : 'Salin kunci penyiapan'
+                                    "
+                                    class="flex min-h-11 min-w-11 shrink-0 items-center justify-center border-l border-border px-3 hover:bg-muted"
+                                >
+                                    <Check
+                                        v-if="copied"
+                                        class="size-4 text-[var(--success)]"
+                                        aria-hidden="true"
+                                    />
+                                    <Copy
+                                        v-else
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            </template>
                         </div>
                     </template>
                 </template>
@@ -259,13 +241,16 @@ watch(
                         <input type="hidden" name="code" :value="code" />
                         <div
                             ref="pinInputContainerRef"
-                            class="relative w-full space-y-3"
+                            class="relative w-full space-y-4"
                         >
                             <div
                                 class="flex w-full flex-col items-center justify-center space-y-3 py-2"
                             >
+                                <Label for="setup-otp" class="sr-only">
+                                    Kode konfirmasi 6 digit
+                                </Label>
                                 <InputOTP
-                                    id="otp"
+                                    id="setup-otp"
                                     v-model="code"
                                     :maxlength="6"
                                     :disabled="processing"
@@ -276,28 +261,29 @@ watch(
                                             v-for="index in 6"
                                             :key="index"
                                             :index="index - 1"
+                                            class="size-11 text-base font-medium tabular-nums"
                                         />
                                     </InputOTPGroup>
                                 </InputOTP>
                                 <InputError :message="errors?.code" />
                             </div>
 
-                            <div class="flex w-full items-center space-x-5">
+                            <div class="flex w-full items-center gap-3">
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    class="w-auto flex-1"
+                                    class="min-h-11 flex-1"
                                     @click="showVerificationStep = false"
                                     :disabled="processing"
                                 >
-                                    Back
+                                    Kembali
                                 </Button>
                                 <Button
                                     type="submit"
-                                    class="w-auto flex-1"
+                                    class="min-h-11 flex-1 bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
                                     :disabled="processing || code.length < 6"
                                 >
-                                    Confirm
+                                    Konfirmasi
                                 </Button>
                             </div>
                         </div>

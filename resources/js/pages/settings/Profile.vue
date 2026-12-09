@@ -1,105 +1,129 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
-import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Form, Head, Link } from '@inertiajs/vue3';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
+import { edit } from '@/routes/settings/profile';
 import { send } from '@/routes/verification';
+
+const props = defineProps<{
+    profile: {
+        name: string;
+        email: string;
+        email_verified: boolean;
+    };
+    mustVerifyEmail?: boolean;
+    status?: string;
+}>();
 
 defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Profile settings',
+                title: 'Pengaturan profil',
                 href: edit(),
             },
         ],
     },
 });
-
-const page = usePage();
-const user = computed(() => page.props.auth.user);
 </script>
 
 <template>
-    <Head title="Profile settings" />
+    <Head title="Pengaturan Profil" />
 
-    <h1 class="sr-only">Profile settings</h1>
+    <h1 class="sr-only">Pengaturan profil</h1>
 
     <div class="flex flex-col space-y-6">
         <Heading
             variant="small"
-            title="Profile"
-            description="Update your name and email address"
+            title="Profil"
+            description="Perbarui nama dan alamat email akun kamu"
         />
 
         <Form
             v-bind="ProfileController.update.form()"
-            class="space-y-6"
+            class="space-y-5"
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">Nama lengkap</Label>
                 <Input
                     id="name"
-                    class="mt-1 block w-full"
                     name="name"
-                    :default-value="user.name"
+                    :default-value="props.profile.name"
                     required
                     autocomplete="name"
-                    placeholder="Full name"
+                    placeholder="Nama lengkap kamu"
+                    class="min-h-11"
+                    :aria-invalid="Boolean(errors.name)"
                 />
-                <InputError class="mt-2" :message="errors.name" />
+                <InputError :message="errors.name" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">Alamat email</Label>
                 <Input
                     id="email"
                     type="email"
-                    class="mt-1 block w-full"
                     name="email"
-                    :default-value="user.email"
+                    :default-value="props.profile.email"
                     required
                     autocomplete="username"
-                    placeholder="Email address"
+                    placeholder="nama@contoh.com"
+                    class="min-h-11"
+                    aria-describedby="profile-email-hint"
+                    :aria-invalid="Boolean(errors.email)"
                 />
-                <InputError class="mt-2" :message="errors.email" />
+                <p
+                    id="profile-email-hint"
+                    class="text-xs text-muted-foreground"
+                >
+                    Mengubah alamat email memerlukan konfirmasi password dan
+                    verifikasi ulang.
+                </p>
+                <InputError :message="errors.email" />
             </div>
 
-            <div v-if="page.props.mustVerifyEmail && !user.email_verified_at">
-                <p class="-mt-4 text-sm text-muted-foreground">
-                    Your email address is unverified.
-                    <Link
-                        :href="send()"
-                        as="button"
-                        class="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                    >
-                        Click here to re-send the verification email.
-                    </Link>
+            <div
+                v-if="props.mustVerifyEmail && !props.profile.email_verified"
+                class="space-y-3 rounded-lg bg-[var(--warning-bg)] p-4 text-sm text-[var(--warning-text)]"
+            >
+                <p class="font-medium">
+                    Alamat email kamu belum terverifikasi.
                 </p>
 
-                <div
-                    v-if="page.props.status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600"
+                <Link
+                    :href="send()"
+                    method="post"
+                    as="button"
+                    class="inline-flex min-h-11 items-center font-semibold underline decoration-current underline-offset-4"
                 >
-                    A new verification link has been sent to your email address.
+                    Kirim ulang email verifikasi
+                </Link>
+
+                <div
+                    v-if="props.status === 'verification-link-sent'"
+                    role="status"
+                    aria-live="polite"
+                    class="rounded-md bg-[var(--success-bg)] px-3 py-2 text-sm font-medium text-[var(--success-text)]"
+                >
+                    Tautan verifikasi baru sudah dikirim ke alamat email kamu.
                 </div>
             </div>
 
             <div class="flex items-center gap-4">
-                <Button :disabled="processing" data-test="update-profile-button"
-                    >Save</Button
+                <Button
+                    type="submit"
+                    class="min-h-11 bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                    :disabled="processing"
+                    data-test="update-profile-button"
                 >
+                    Simpan Perubahan
+                </Button>
             </div>
         </Form>
     </div>
-
-    <DeleteUser />
 </template>
