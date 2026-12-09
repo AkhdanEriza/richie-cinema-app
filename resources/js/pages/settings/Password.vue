@@ -18,7 +18,7 @@ defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Password settings',
+                title: 'Ubah password',
                 href: edit(),
             },
         ],
@@ -27,15 +27,15 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Password settings" />
+    <Head title="Ubah Password" />
 
-    <h1 class="sr-only">Password settings</h1>
+    <h1 class="sr-only">Ubah password</h1>
 
     <div class="space-y-6">
         <Heading
             variant="small"
-            title="Update password"
-            description="Ensure your account is using a long, random password to stay secure"
+            title="Ubah password"
+            description="Gunakan password yang panjang dan unik agar akun kamu tetap aman"
         />
 
         <Form
@@ -49,53 +49,67 @@ defineOptions({
                 'password_confirmation',
                 'current_password',
             ]"
-            class="space-y-6"
+            class="space-y-5"
             v-slot="{ errors, processing }"
         >
             <div class="grid gap-2">
-                <Label for="current_password">Current password</Label>
+                <Label for="current_password">Password saat ini</Label>
                 <PasswordInput
                     id="current_password"
                     name="current_password"
-                    class="mt-1 block w-full"
+                    required
                     autocomplete="current-password"
-                    placeholder="Current password"
+                    placeholder="Masukkan password saat ini"
+                    :aria-invalid="Boolean(errors.current_password)"
                 />
                 <InputError :message="errors.current_password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">New password</Label>
+                <Label for="password">Password baru</Label>
                 <PasswordInput
                     id="password"
                     name="password"
-                    class="mt-1 block w-full"
+                    required
                     autocomplete="new-password"
-                    placeholder="New password"
+                    placeholder="Minimal 12 karakter"
                     :passwordrules="props.passwordRules"
+                    aria-describedby="settings-password-hint"
+                    :aria-invalid="Boolean(errors.password)"
                 />
+                <p
+                    id="settings-password-hint"
+                    class="text-xs text-muted-foreground"
+                >
+                    Minimal 12 karakter. Boleh memakai spasi atau frase.
+                </p>
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation"
+                    >Konfirmasi password baru</Label
+                >
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
-                    class="mt-1 block w-full"
+                    required
                     autocomplete="new-password"
-                    placeholder="Confirm password"
+                    placeholder="Ulangi password baru"
                     :passwordrules="props.passwordRules"
+                    :aria-invalid="Boolean(errors.password_confirmation)"
                 />
                 <InputError :message="errors.password_confirmation" />
             </div>
 
             <div class="flex items-center gap-4">
                 <Button
+                    type="submit"
+                    class="min-h-11 bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
                     :disabled="processing"
                     data-test="update-password-button"
                 >
-                    Save
+                    Simpan Password
                 </Button>
             </div>
         </Form>

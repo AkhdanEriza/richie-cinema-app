@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
-import { ShieldCheck } from '@lucide/vue';
+import { ShieldAlert, ShieldCheck } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
@@ -29,25 +29,48 @@ onUnmounted(() => clearTwoFactorAuthData());
 
 <template>
     <div v-if="canManageTwoFactor" class="space-y-6">
-        <Heading
-            variant="small"
-            title="Two-factor authentication"
-            description="Manage your two-factor authentication settings"
-        />
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <Heading
+                variant="small"
+                title="Autentikasi dua faktor"
+                description="Tambahkan lapisan keamanan ekstra saat masuk ke akun kamu"
+            />
+
+            <span
+                v-if="twoFactorEnabled"
+                class="inline-flex items-center gap-1.5 rounded-full bg-[var(--success-bg)] px-3 py-1 text-xs font-semibold text-[var(--success-text)]"
+            >
+                <ShieldCheck class="size-3.5" aria-hidden="true" />
+                <span>Aktif</span>
+            </span>
+            <span
+                v-else
+                class="inline-flex items-center gap-1.5 rounded-full bg-[var(--neutral-bg)] px-3 py-1 text-xs font-semibold text-[var(--neutral-text)]"
+            >
+                <ShieldAlert class="size-3.5" aria-hidden="true" />
+                <span>Belum aktif</span>
+            </span>
+        </div>
 
         <div
             v-if="!twoFactorEnabled"
             class="flex flex-col items-start justify-start space-y-4"
         >
-            <p class="text-sm text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted
-                for a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
+            <p class="text-sm leading-relaxed text-muted-foreground">
+                Saat autentikasi dua faktor aktif, kamu akan diminta memasukkan
+                kode 6 digit dari aplikasi autentikator di ponsel setiap kali
+                masuk.
             </p>
 
             <div>
-                <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continue setup
+                <Button
+                    v-if="hasSetupData"
+                    type="button"
+                    class="min-h-11 bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                    @click="showSetupModal = true"
+                >
+                    <ShieldCheck aria-hidden="true" />
+                    <span>Lanjutkan Penyiapan</span>
                 </Button>
                 <Form
                     v-else
@@ -55,31 +78,34 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @success="showSetupModal = true"
                     #default="{ processing }"
                 >
-                    <Button type="submit" :disabled="processing">
-                        Enable 2FA
+                    <Button
+                        type="submit"
+                        class="min-h-11 bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]"
+                        :disabled="processing"
+                    >
+                        Aktifkan 2FA
                     </Button>
                 </Form>
             </div>
         </div>
 
         <div v-else class="flex flex-col items-start justify-start space-y-4">
-            <p class="text-sm text-muted-foreground">
-                You will be prompted for a secure, random pin during login,
-                which you can retrieve from the TOTP-supported application on
-                your phone.
+            <p class="text-sm leading-relaxed text-muted-foreground">
+                Autentikasi dua faktor aktif di akun kamu. Simpan kode pemulihan
+                di tempat aman untuk berjaga-jaga bila perangkat autentikator
+                hilang.
             </p>
 
-            <div class="relative inline">
-                <Form v-bind="disable.form()" #default="{ processing }">
-                    <Button
-                        variant="destructive"
-                        type="submit"
-                        :disabled="processing"
-                    >
-                        Disable 2FA
-                    </Button>
-                </Form>
-            </div>
+            <Form v-bind="disable.form()" #default="{ processing }">
+                <Button
+                    variant="destructive"
+                    type="submit"
+                    class="min-h-11"
+                    :disabled="processing"
+                >
+                    Nonaktifkan 2FA
+                </Button>
+            </Form>
 
             <TwoFactorRecoveryCodes />
         </div>

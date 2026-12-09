@@ -56,7 +56,7 @@ describe('TwoFactorSetupModal', () => {
         });
 
         const qrImage = wrapper.find(
-            'img[alt="Two-factor authentication QR code"]',
+            'img[alt="Kode QR autentikasi dua faktor"]',
         );
 
         expect(qrImage.exists()).toBe(true);
