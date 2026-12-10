@@ -1,2 +1,5 @@
 # False positive: fictional Indonesian password fixture for email-substring rejection (T-AU-04)
 7503e8b79d11f638dafc4871dea3bdbaf3443d37:tests/Feature/Auth/PasswordPolicyAndHashingTest.php:generic-api-key:53
+
+# False positive: fictional JWT canary fixture for log redaction test (T-LG-04)
+28a1b2c8a0ed9b6770b3b6587c53a083a066a25a:tests/Feature/Logging/StructuredLoggingAndRedactionTest.php:jwt:256

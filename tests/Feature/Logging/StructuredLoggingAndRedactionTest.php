@@ -253,7 +253,12 @@ it('redacts passwords, tokens, authorization headers, cookies, 2fa codes, emails
     $canaryName = 'Canary Full Name';
     $canaryBase64Key = 'base64:'.base64_encode('0123456789abcdef0123456789abcdef');
     $canaryArgon = '$argon2id$v=19$m=65536,t=3,p=1$c2FsdHNhbHQ$aGFzaGhhc2g';
-    $canaryJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+    $encodeJwtSegment = static fn (string $json): string => rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+    $canaryJwt = implode('.', [
+        $encodeJwtSegment('{"alg":"HS256","typ":"JWT"}'),
+        $encodeJwtSegment('{"sub":"canary-12345"}'),
+        $encodeJwtSegment('canary-signature-segment-123456'),
+    ]);
     $canaryLongHex = str_repeat('a1b2c3d4', 6);
     $canaryEmailHmac = hash_hmac('sha256', $canaryEmail, 'test-hmac-key');
 
