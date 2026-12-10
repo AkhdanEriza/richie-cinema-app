@@ -39,7 +39,7 @@ Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware,
         ->name('login.store');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
-        ->middleware([$authMiddleware.':'.$guard])
+        ->middleware([$authMiddleware.':'.$guard, 'throttle:global'])
         ->name('logout');
 
     if (Features::enabled(Features::resetPasswords())) {
@@ -72,6 +72,7 @@ Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware,
 
     if (Features::enabled(Features::emailVerification())) {
         Route::get('/email/verify', EmailVerificationPromptController::class)
+            ->middleware('throttle:global')
             ->name('verification.notice');
 
         Route::get('/email/verify/{ulid}/{hash}', VerifyEmailController::class)
@@ -84,15 +85,15 @@ Route::middleware(['no-store'])->group(function () use ($guard, $authMiddleware,
     }
 
     Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])
-        ->middleware([$authMiddleware.':'.$guard])
+        ->middleware([$authMiddleware.':'.$guard, 'throttle:global'])
         ->name('password.confirm');
 
     Route::get('/user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])
-        ->middleware([$authMiddleware.':'.$guard])
+        ->middleware([$authMiddleware.':'.$guard, 'throttle:global'])
         ->name('password.confirmation');
 
     Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])
-        ->middleware([$authMiddleware.':'.$guard])
+        ->middleware([$authMiddleware.':'.$guard, 'throttle:global'])
         ->name('password.confirm.store');
 
     if (Features::enabled(Features::twoFactorAuthentication())) {

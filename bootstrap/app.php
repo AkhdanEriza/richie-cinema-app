@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureSimulationEnabled;
 use App\Http\Middleware\EnsureTwoFactor;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NoStore;
+use App\Http\Middleware\ResilientThrottleRequests;
 use App\Models\User;
 use App\Support\AuditLogger;
 use Illuminate\Foundation\Application;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.not-locked' => EnsureAccountNotLocked::class,
             'session.policy' => EnforceSessionPolicy::class,
             'no-store' => NoStore::class,
+            'throttle' => ResilientThrottleRequests::class,
             'two-factor.required' => EnsureTwoFactor::class,
             'role' => EnsureRole::class,
             'simulation.enabled' => EnsureSimulationEnabled::class,

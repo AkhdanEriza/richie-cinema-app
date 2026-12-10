@@ -10,7 +10,7 @@ Route::prefix('admin')
     ->group(function (): void {
         Route::middleware(['role:super_admin'])->group(function (): void {
             Route::post('staff/{user}/reset-two-factor', StaffTwoFactorController::class)
-                ->middleware('password.confirm')
+                ->middleware(['password.confirm', 'throttle:admin-write'])
                 ->name('admin.staff.reset-2fa');
         });
     });

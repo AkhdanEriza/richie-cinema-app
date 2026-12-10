@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\RateLimitCatalog;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\RateLimiter;
@@ -211,8 +212,8 @@ it('restricts health readiness endpoint to internal addresses in Nginx config', 
 })->group('T-RT-07');
 
 it('registers all named rate limiters referenced by routes', function (): void {
-    foreach (['login', 'register', 'verification', 'password-reset', 'two-factor'] as $coreLimiter) {
-        expect(RateLimiter::limiter($coreLimiter))->not->toBeNull();
+    foreach (RateLimitCatalog::ALL_LIMITERS as $catalogLimiter) {
+        expect(RateLimiter::limiter($catalogLimiter))->not->toBeNull();
     }
 
     /** @var list<RoutingRoute> $routes */
