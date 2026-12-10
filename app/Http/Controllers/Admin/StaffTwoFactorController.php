@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class StaffTwoFactorController extends Controller
@@ -32,6 +33,8 @@ class StaffTwoFactorController extends Controller
                 UserRole::SuperAdmin->value,
             ])
             ->firstOrFail();
+
+        Gate::authorize('resetTwoFactor', $target);
 
         $actor = $request->user();
         assert($actor instanceof User);
