@@ -38,6 +38,8 @@
         <env name="HASH_MEMORY_KIB" value="1024"/>
         <env name="HASH_TIME" value="1"/>
         <env name="HASH_THREADS" value="1"/>
+        <env name="LOG_STACK" value="single"/>
+        <env name="LOG_SECURITY_STACK" value="security_file"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

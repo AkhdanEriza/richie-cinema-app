@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Logging\LogRedactor;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Policies\AuditLogPolicy;
@@ -14,13 +15,17 @@ use App\Support\FailOpenNotPwnedVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -46,6 +51,68 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureAuthorization();
         $this->bootConfigGuard();
+        $this->configureLoggingAndRequestTracking();
+    }
+
+    protected function configureLoggingAndRequestTracking(): void
+    {
+        $trustedProxies = config('richie_cinema.trusted_proxies');
+
+        if (is_string($trustedProxies) && trim($trustedProxies) !== '') {
+            TrustProxies::at(trim($trustedProxies));
+        }
+
+        Event::listen(RequestHandled::class, function (RequestHandled $event): void {
+            $requestId = $event->request->attributes->get('request_id');
+
+            if (! is_string($requestId) || $requestId === '') {
+                return;
+            }
+
+            if (! $event->response->headers->has('X-Request-Id')) {
+                $event->response->headers->set('X-Request-Id', $requestId);
+            }
+
+            $startedAtNs = $event->request->attributes->get('request_started_at_ns');
+            $durationMs = is_int($startedAtNs) || is_float($startedAtNs)
+                ? round(max(0.0, (hrtime(true) - $startedAtNs) / 1_000_000), 2)
+                : null;
+
+            $routeName = $event->request->route()?->getName();
+            $route = is_string($routeName) && $routeName !== ''
+                ? $routeName
+                : $this->app->make(LogRedactor::class)->maskPath($event->request->getPathInfo());
+
+            $context = [
+                'request_id' => $requestId,
+                'route' => $route,
+                'method' => $event->request->getMethod(),
+                'status' => $event->response->getStatusCode(),
+                'ip' => $event->request->ip(),
+            ];
+
+            if ($durationMs !== null) {
+                $context['duration_ms'] = $durationMs;
+            }
+
+            try {
+                $user = $event->request->user();
+            } catch (Throwable) {
+                $user = null;
+            }
+
+            if ($user instanceof User) {
+                $context['user_ulid'] = $user->ulid;
+                $context['role'] = $user->role->value;
+
+                $cinemaId = $user->loadedCinemaId();
+                if ($cinemaId !== null) {
+                    $context['cinema_id'] = $cinemaId;
+                }
+            }
+
+            Log::info('http.request_completed', $context);
+        });
     }
 
     protected function configureAuthorization(): void

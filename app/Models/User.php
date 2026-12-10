@@ -14,9 +14,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use stdClass;
 
 /**
  * @property int $id
@@ -61,6 +63,25 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasUsablePassword(): bool
     {
         return is_string($this->password) && $this->password !== '';
+    }
+
+    public function loadedCinemaId(): ?int
+    {
+        if (! $this->relationLoaded('cinemaStaff')) {
+            return null;
+        }
+
+        $assignment = $this->getRelation('cinemaStaff');
+
+        $rawCinemaId = match (true) {
+            $assignment instanceof Model => $assignment->getAttributes()['cinema_id'] ?? null,
+            $assignment instanceof stdClass && isset($assignment->cinema_id) => $assignment->cinema_id,
+            default => null,
+        };
+
+        return is_numeric($rawCinemaId) && (int) $rawCinemaId > 0
+            ? (int) $rawCinemaId
+            : null;
     }
 
     public function sendEmailVerificationNotification(): void
