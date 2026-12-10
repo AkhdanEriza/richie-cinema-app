@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditCategory;
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnforceSessionPolicy;
 use App\Http\Middleware\EnsureAccountNotLocked;
 use App\Http\Middleware\EnsureRole;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -25,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->insertAfter(TrustProxies::class, AssignRequestId::class);
+
         $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->preventRequestForgery(except: [

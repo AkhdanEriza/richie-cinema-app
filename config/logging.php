@@ -1,5 +1,9 @@
 <?php
 
+use App\Logging\ConfigureStructuredLogging;
+use App\Logging\EnrichLogContextProcessor;
+use App\Logging\RedactSensitiveDataProcessor;
+use App\Logging\StructuredJsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -54,12 +58,64 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'name' => 'app',
+            'channels' => explode(',', (string) env('LOG_STACK', 'app')),
             'ignore_exceptions' => false,
+        ],
+
+        'app' => [
+            'driver' => 'monolog',
+            'name' => 'app',
+            'level' => env('LOG_LEVEL', 'debug'),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => env('LOG_APP_STREAM', 'php://stderr'),
+            ],
+            'formatter' => StructuredJsonFormatter::class,
+            'processors' => [
+                EnrichLogContextProcessor::class,
+                RedactSensitiveDataProcessor::class,
+                PsrLogMessageProcessor::class,
+            ],
+        ],
+
+        'security' => [
+            'driver' => 'stack',
+            'name' => 'security',
+            'channels' => explode(',', (string) env('LOG_SECURITY_STACK', 'security_stderr,security_file')),
+            'ignore_exceptions' => false,
+        ],
+
+        'security_stderr' => [
+            'driver' => 'monolog',
+            'name' => 'security',
+            'level' => env('LOG_LEVEL', 'debug'),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => env('LOG_SECURITY_STREAM', 'php://stderr'),
+            ],
+            'formatter' => StructuredJsonFormatter::class,
+            'processors' => [
+                EnrichLogContextProcessor::class,
+                RedactSensitiveDataProcessor::class,
+                PsrLogMessageProcessor::class,
+            ],
+        ],
+
+        'security_file' => [
+            'driver' => 'daily',
+            'name' => 'security',
+            'tap' => [ConfigureStructuredLogging::class],
+            'path' => storage_path('logs/security.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'max_files' => 30,
+            'replace_placeholders' => true,
         ],
 
         'single' => [
             'driver' => 'single',
+            'name' => 'app',
+            'tap' => [ConfigureStructuredLogging::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
@@ -67,9 +123,11 @@ return [
 
         'daily' => [
             'driver' => 'daily',
+            'name' => 'app',
+            'tap' => [ConfigureStructuredLogging::class],
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'max_files' => env('LOG_DAILY_DAYS', 14),
+            'max_files' => env('LOG_DAILY_DAYS', 30),
             'replace_placeholders' => true,
         ],
 
@@ -104,13 +162,18 @@ return [
 
         'stderr' => [
             'driver' => 'monolog',
+            'name' => 'app',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
             'handler_with' => [
                 'stream' => 'php://stderr',
             ],
-            'formatter' => env('LOG_STDERR_FORMATTER'),
-            'processors' => [PsrLogMessageProcessor::class],
+            'formatter' => StructuredJsonFormatter::class,
+            'processors' => [
+                EnrichLogContextProcessor::class,
+                RedactSensitiveDataProcessor::class,
+                PsrLogMessageProcessor::class,
+            ],
         ],
 
         'syslog' => [

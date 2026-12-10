@@ -169,8 +169,8 @@ it('logs audit events and redacts sensitive metadata and values', function (): v
     $request = Request::create('/login', 'POST', server: [
         'REMOTE_ADDR' => '203.0.113.10',
         'HTTP_USER_AGENT' => 'RichieTestBrowser/1.0',
-        'HTTP_X_REQUEST_ID' => 'req-audit-01',
     ]);
+    $request->attributes->set('request_id', 'req-audit-01');
 
     $log = $logger->log(
         category: AuditCategory::Auth,
