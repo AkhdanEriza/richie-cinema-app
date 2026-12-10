@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * @return list<array{method: string, uri: string, name: string|null, action: string, middleware: list<string>}>
+ */
+function registeredRouteEntries(): array
+{
+    Artisan::call('route:list', ['--json' => true]);
+
+    /** @var list<array{method: string, uri: string, name: string|null, action: string, middleware: list<string>}> $decoded */
+    $decoded = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+
+    return $decoded;
+}
+
+it('matches the contracted MVP route list with no unlisted or post-MVP routes', function (): void {
+    $expectedRoutes = [
+        'home' => ['method' => 'GET|HEAD', 'uri' => '/'],
+        'dashboard' => ['method' => 'GET|HEAD', 'uri' => 'dashboard'],
+        'login' => ['method' => 'GET|HEAD', 'uri' => 'login'],
+        'login.store' => ['method' => 'POST', 'uri' => 'login'],
+        'logout' => ['method' => 'POST', 'uri' => 'logout'],
+        'register' => ['method' => 'GET|HEAD', 'uri' => 'register'],
+        'register.store' => ['method' => 'POST', 'uri' => 'register'],
+        'password.request' => ['method' => 'GET|HEAD', 'uri' => 'forgot-password'],
+        'password.email' => ['method' => 'POST', 'uri' => 'forgot-password'],
+        'password.reset' => ['method' => 'GET|HEAD', 'uri' => 'reset-password/{token}'],
+        'password.update' => ['method' => 'POST', 'uri' => 'reset-password'],
+        'verification.notice' => ['method' => 'GET|HEAD', 'uri' => 'email/verify'],
+        'verification.verify' => ['method' => 'GET|HEAD', 'uri' => 'email/verify/{ulid}/{hash}'],
+        'verification.send' => ['method' => 'POST', 'uri' => 'email/verification-notification'],
+        'password.confirm' => ['method' => 'GET|HEAD', 'uri' => 'user/confirm-password'],
+        'password.confirmation' => ['method' => 'GET|HEAD', 'uri' => 'user/confirmed-password-status'],
+        'password.confirm.store' => ['method' => 'POST', 'uri' => 'user/confirm-password'],
+        'two-factor.login' => ['method' => 'GET|HEAD', 'uri' => 'two-factor-challenge'],
+        'two-factor.login.store' => ['method' => 'POST', 'uri' => 'two-factor-challenge'],
+        'two-factor.enable' => ['method' => 'POST', 'uri' => 'user/two-factor-authentication'],
+        'two-factor.confirm' => ['method' => 'POST', 'uri' => 'user/confirmed-two-factor-authentication'],
+        'two-factor.disable' => ['method' => 'DELETE', 'uri' => 'user/two-factor-authentication'],
+        'two-factor.qr-code' => ['method' => 'GET|HEAD', 'uri' => 'user/two-factor-qr-code'],
+        'two-factor.secret-key' => ['method' => 'GET|HEAD', 'uri' => 'user/two-factor-secret-key'],
+        'two-factor.recovery-codes' => ['method' => 'GET|HEAD', 'uri' => 'user/two-factor-recovery-codes'],
+        'two-factor.regenerate-recovery-codes' => ['method' => 'POST', 'uri' => 'user/two-factor-recovery-codes'],
+        'settings.profile.edit' => ['method' => 'GET|HEAD', 'uri' => 'settings/profile'],
+        'settings.profile.update' => ['method' => 'PATCH', 'uri' => 'settings/profile'],
+        'settings.password.edit' => ['method' => 'GET|HEAD', 'uri' => 'settings/password'],
+        'settings.password.update' => ['method' => 'PUT', 'uri' => 'settings/password'],
+        'settings.two-factor.show' => ['method' => 'GET|HEAD', 'uri' => 'settings/two-factor'],
+        'invitations.accept.show' => ['method' => 'GET|HEAD', 'uri' => 'invitations/{user:ulid}/accept'],
+        'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
+        'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
+    ];
+
+    $postMvpRouteNames = [
+        'settings.sessions.index',
+        'settings.sessions.destroy',
+        'admin.showtimes.bulk',
+    ];
+
+    $entries = registeredRouteEntries();
+    $seenNames = [];
+
+    foreach ($entries as $entry) {
+        if ($entry['uri'] === 'up') {
+            expect($entry['method'])->toBe('GET|HEAD');
+
+            continue;
+        }
+
+        $name = $entry['name'];
+        expect($name)->not->toBeNull("Unnamed route detected for URI [{$entry['uri']}].");
+        assert(is_string($name));
+
+        expect($postMvpRouteNames)->not->toContain($name)
+            ->and(array_key_exists($name, $expectedRoutes))->toBeTrue("Uncontracted route [{$name}] ({$entry['uri']}) detected.");
+
+        expect($entry['method'])->toBe($expectedRoutes[$name]['method'])
+            ->and($entry['uri'])->toBe($expectedRoutes[$name]['uri']);
+
+        $seenNames[] = $name;
+    }
+
+    sort($seenNames);
+    $expectedNames = array_keys($expectedRoutes);
+    sort($expectedNames);
+
+    expect($seenNames)->toBe($expectedNames);
+})->group('T-RT-01');
+
+it('enforces unique lowercase dot-notation names on all named routes', function (): void {
+    $entries = registeredRouteEntries();
+    $names = [];
+
+    foreach ($entries as $entry) {
+        if ($entry['uri'] === 'up') {
+            continue;
+        }
+
+        $name = $entry['name'];
+        expect($name)->toBeString()
+            ->toMatch('/^[a-z0-9-]+(\.[a-z0-9-]+)*$/');
+
+        $names[] = $name;
+    }
+
+    expect(count($names))->toBe(count(array_unique($names)));
+})->group('T-RT-02');
+
+it('ensures GET routes never map to mutating actions and no ANY-verb routes exist', function (): void {
+    $mutatingMethodNames = [
+        'store',
+        'update',
+        'destroy',
+        'delete',
+        'restore',
+        'cancel',
+        'disable',
+        'enable',
+        'lock',
+        'unlock',
+        'reset',
+    ];
+
+    /** @var list<RoutingRoute> $routes */
+    $routes = iterator_to_array(Route::getRoutes()->getIterator());
+
+    foreach ($routes as $route) {
+        $methods = $route->methods();
+        $hasGet = in_array('GET', $methods, true);
+        $hasMutatingVerb = array_intersect($methods, ['POST', 'PUT', 'PATCH', 'DELETE']) !== [];
+
+        expect($hasGet && $hasMutatingVerb)->toBeFalse("Route [{$route->uri()}] mixes GET and mutating HTTP verbs.");
+
+        if (! $hasGet || $route->getName() === 'verification.verify') {
+            continue;
+        }
+
+        $actionMethod = $route->getActionMethod();
+        expect(in_array(strtolower($actionMethod), $mutatingMethodNames, true))->toBeFalse();
+    }
+})->group('T-RT-03');
+
+it('enforces contracted middleware stacks on account and admin routes', function (): void {
+    $routes = Route::getRoutes();
+
+    $reset2fa = $routes->getByName('admin.staff.reset-2fa');
+    expect($reset2fa)->not->toBeNull();
+    assert($reset2fa instanceof RoutingRoute);
+    expect($reset2fa->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:cinema_admin,super_admin')
+        ->toContain('two-factor.required')
+        ->toContain('no-store')
+        ->toContain('role:super_admin')
+        ->toContain('password.confirm');
+
+    foreach (['settings.profile.edit', 'settings.profile.update', 'settings.password.edit', 'settings.password.update', 'settings.two-factor.show'] as $settingsRouteName) {
+        $route = $routes->getByName($settingsRouteName);
+        expect($route)->not->toBeNull();
+        assert($route instanceof RoutingRoute);
+
+        expect($route->gatherMiddleware())
+            ->toContain('auth')
+            ->toContain('account.not-locked')
+            ->toContain('session.policy')
+            ->toContain('no-store');
+    }
+
+    $passwordEdit = $routes->getByName('settings.password.edit');
+    $passwordUpdate = $routes->getByName('settings.password.update');
+    assert($passwordEdit instanceof RoutingRoute && $passwordUpdate instanceof RoutingRoute);
+
+    expect($passwordEdit->gatherMiddleware())->toContain('password.confirm')
+        ->and($passwordUpdate->gatherMiddleware())->toContain('password.confirm');
+})->group('T-RT-04');
+
+it('forbids sequential id route parameters across all routes', function (): void {
+    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user'];
+
+    /** @var list<RoutingRoute> $routes */
+    $routes = iterator_to_array(Route::getRoutes()->getIterator());
+
+    foreach ($routes as $route) {
+        preg_match_all('/\{([^}]+)\}/', $route->uri(), $matches);
+
+        foreach ($matches[1] as $placeholder) {
+            expect($placeholder)->not->toBe('id')
+                ->not->toEndWith('_id')
+                ->not->toEndWith(':id')
+                ->and($allowedPlaceholders)->toContain($placeholder);
+        }
+    }
+})->group('T-RT-06');
+
+it('restricts health readiness endpoint to internal addresses in Nginx config', function (): void {
+    $nginxConfig = file_get_contents(base_path('docker/nginx/default.conf'));
+
+    expect($nginxConfig)->not->toBeFalse()
+        ->toContain('location = /health/ready')
+        ->toContain('allow 127.0.0.1;')
+        ->toContain('deny all;');
+})->group('T-RT-07');
+
+it('registers all named rate limiters referenced by routes', function (): void {
+    foreach (['login', 'register', 'verification', 'password-reset', 'two-factor'] as $coreLimiter) {
+        expect(RateLimiter::limiter($coreLimiter))->not->toBeNull();
+    }
+
+    /** @var list<RoutingRoute> $routes */
+    $routes = iterator_to_array(Route::getRoutes()->getIterator());
+
+    foreach ($routes as $route) {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! str_starts_with($middleware, 'throttle:')) {
+                continue;
+            }
+
+            $limiterName = substr($middleware, strlen('throttle:'));
+
+            if (preg_match('/^\d+,\d+/', $limiterName) === 1) {
+                continue;
+            }
+
+            expect(RateLimiter::limiter($limiterName))
+                ->not->toBeNull("Named rate limiter [{$limiterName}] on route [{$route->uri()}] is not registered.");
+        }
+    }
+})->group('T-RT-08');

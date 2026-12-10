@@ -22,7 +22,7 @@ final class EnsureRole
         $user = $request->user();
 
         if (! $user instanceof User || ! in_array($user->role->value, $roles, true)) {
-            if ($user instanceof User && $request->routeIs('admin.*')) {
+            if ($user instanceof User && ($request->routeIs('admin.*') || $request->is('admin', 'admin/*'))) {
                 $this->auditLogger->log(
                     category: AuditCategory::Security,
                     event: 'security.access_denied',
@@ -35,6 +35,8 @@ final class EnsureRole
                         'role' => $user->role->value,
                     ],
                 );
+
+                $request->attributes->set('security.access_denied_logged', true);
             }
 
             abort(403);

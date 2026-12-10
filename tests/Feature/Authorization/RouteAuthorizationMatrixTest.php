@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\AuditCategory;
+use App\Enums\UserRole;
+use App\Models\AuditLog;
+use App\Models\User;
+
+it('enforces route access matrix across roles, 2fa state, and password confirmation', function (
+    string $actorKey,
+    string $method,
+    string $routeName,
+    bool $withPasswordConfirmed,
+    int $expectedStatus,
+    ?string $expectedRedirectRoute,
+): void {
+    $targetStaff = User::factory()->withRole(UserRole::CinemaAdmin)->withTwoFactor()->create();
+
+    $actor = match ($actorKey) {
+        'guest' => null,
+        'unverified_customer' => User::factory()->unverified()->create(),
+        'customer' => User::factory()->create(),
+        'validator' => User::factory()->withRole(UserRole::Validator)->create(),
+        'cinema_admin_no_2fa' => User::factory()->withRole(UserRole::CinemaAdmin)->create(),
+        'cinema_admin_2fa' => User::factory()->withRole(UserRole::CinemaAdmin)->withTwoFactor()->create(),
+        'super_admin_no_2fa' => User::factory()->withRole(UserRole::SuperAdmin)->create(),
+        'super_admin_2fa' => User::factory()->withRole(UserRole::SuperAdmin)->withTwoFactor()->create(),
+    };
+
+    $url = match ($routeName) {
+        'admin.staff.reset-2fa' => route('admin.staff.reset-2fa', ['user' => $targetStaff->ulid]),
+        default => route($routeName),
+    };
+
+    $request = $actor !== null ? $this->actingAs($actor) : $this;
+
+    if ($withPasswordConfirmed) {
+        $request = $request->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
+    }
+
+    $response = $request->call($method, $url);
+    $response->assertStatus($expectedStatus);
+
+    if ($expectedRedirectRoute !== null) {
+        $response->assertRedirect(route($expectedRedirectRoute));
+    }
+})->with([
+    'guest home' => ['guest', 'GET', 'home', false, 200, null],
+    'guest dashboard redirects to login' => ['guest', 'GET', 'dashboard', false, 302, 'login'],
+    'guest profile redirects to login' => ['guest', 'GET', 'settings.profile.edit', false, 302, 'login'],
+    'guest admin reset-2fa redirects to login' => ['guest', 'POST', 'admin.staff.reset-2fa', false, 302, 'login'],
+
+    'unverified customer dashboard redirects to verification notice' => ['unverified_customer', 'GET', 'dashboard', false, 302, 'verification.notice'],
+    'customer dashboard ok' => ['customer', 'GET', 'dashboard', false, 200, null],
+    'customer settings password without confirm redirects' => ['customer', 'GET', 'settings.password.edit', false, 302, 'password.confirm'],
+    'customer settings password with confirm ok' => ['customer', 'GET', 'settings.password.edit', true, 200, null],
+    'customer admin reset-2fa forbidden' => ['customer', 'POST', 'admin.staff.reset-2fa', true, 403, null],
+
+    'validator dashboard ok' => ['validator', 'GET', 'dashboard', false, 200, null],
+    'validator admin reset-2fa forbidden' => ['validator', 'POST', 'admin.staff.reset-2fa', true, 403, null],
+
+    'cinema admin without 2fa dashboard redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'dashboard', false, 302, 'settings.two-factor.show'],
+    'cinema admin without 2fa admin reset-2fa redirects to setup' => ['cinema_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
+    'cinema admin with 2fa admin reset-2fa forbidden (super admin only)' => ['cinema_admin_2fa', 'POST', 'admin.staff.reset-2fa', true, 403, null],
+
+    'super admin without 2fa admin reset-2fa redirects to setup' => ['super_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
+    'super admin with 2fa without confirm redirects to password confirm' => ['super_admin_2fa', 'POST', 'admin.staff.reset-2fa', false, 302, 'password.confirm'],
+    'super admin with 2fa and confirm succeeds' => ['super_admin_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, null],
+])->group('T-AZ-17', 'T-AZ-01', 'T-AZ-02', 'T-AZ-06', 'T-AZ-12', 'T-AZ-25', 'T-AZ-26');
+
+it('records security.access_denied audit log when customer or validator accesses admin routes', function (UserRole $role): void {
+    $actor = User::factory()->withRole($role)->create();
+    $targetStaff = User::factory()->withRole(UserRole::CinemaAdmin)->withTwoFactor()->create();
+
+    $this->actingAs($actor)
+        ->withSession(['auth.password_confirmed_at' => now()->getTimestamp()])
+        ->post(route('admin.staff.reset-2fa', ['user' => $targetStaff->ulid]))
+        ->assertForbidden();
+
+    $audit = AuditLog::query()
+        ->where('event', 'security.access_denied')
+        ->where('actor_user_id', $actor->id)
+        ->first();
+
+    expect($audit)->not->toBeNull()
+        ->and($audit?->category)->toBe(AuditCategory::Security)
+        ->and($audit?->metadata)->toEqual([
+            'route' => 'admin.staff.reset-2fa',
+            'role' => $role->value,
+        ]);
+})->with([
+    'customer' => [UserRole::Customer],
+    'validator' => [UserRole::Validator],
+])->group('T-AZ-25', 'T-AZ-28');
+
+it('ignores mass-assigned role and locked_at fields when customer updates profile', function (): void {
+    $customer = User::factory()->create([
+        'name' => 'Siti Aminah',
+        'email' => 'siti@example.com',
+    ]);
+
+    $this->actingAs($customer)
+        ->patch(route('settings.profile.update'), [
+            'name' => 'Siti Aminah Baru',
+            'email' => 'siti@example.com',
+            'role' => UserRole::SuperAdmin->value,
+            'locked_at' => now()->toDateTimeString(),
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $customer->refresh();
+
+    expect($customer->name)->toBe('Siti Aminah Baru')
+        ->and($customer->role)->toBe(UserRole::Customer)
+        ->and($customer->locked_at)->toBeNull();
+})->group('T-AZ-09');

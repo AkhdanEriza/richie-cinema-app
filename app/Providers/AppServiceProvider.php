@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Policies\AuditLogPolicy;
+use App\Policies\ReportPolicy;
+use App\Policies\UserPolicy;
 use App\Support\ConfigGuard;
 use App\Support\FailOpenNotPwnedVerifier;
 use Carbon\CarbonImmutable;
@@ -12,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -38,7 +44,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureAuthorization();
         $this->bootConfigGuard();
+    }
+
+    protected function configureAuthorization(): void
+    {
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(AuditLog::class, AuditLogPolicy::class);
+
+        Gate::define('reports.view-sales', [ReportPolicy::class, 'viewSales']);
+        Gate::define('reports.export-sales', [ReportPolicy::class, 'exportSales']);
     }
 
     protected function bootConfigGuard(): void
