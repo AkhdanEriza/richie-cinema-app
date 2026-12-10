@@ -12,6 +12,7 @@ use App\Http\Middleware\NoStore;
 use App\Http\Middleware\ResilientThrottleRequests;
 use App\Models\User;
 use App\Support\AuditLogger;
+use App\Support\ErrorPageResponder;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +20,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -84,4 +86,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return null;
         });
+
+        $exceptions->respond(
+            fn (Response $response, Throwable $exception, Request $request): Response => app(ErrorPageResponder::class)->respond($response, $exception, $request),
+        );
     })->create();
