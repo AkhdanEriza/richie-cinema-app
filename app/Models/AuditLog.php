@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\AuditCategory;
 use App\Enums\UserRole;
+use App\Models\Concerns\ScopesToCinema;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +44,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class AuditLog extends Model
 {
+    use ScopesToCinema;
+
     public const UPDATED_AT = null;
 
     /**

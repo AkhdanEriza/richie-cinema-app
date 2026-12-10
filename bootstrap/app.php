@@ -1,17 +1,22 @@
 <?php
 
+use App\Enums\AuditCategory;
 use App\Http\Middleware\EnforceSessionPolicy;
 use App\Http\Middleware\EnsureAccountNotLocked;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureSimulationEnabled;
 use App\Http\Middleware\EnsureTwoFactor;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NoStore;
+use App\Models\User;
+use App\Support\AuditLogger;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,6 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
+
+        $middleware->preventRequestForgery(except: [
+            'webhooks/*',
+            'csp-report',
+        ]);
 
         $middleware->web(append: [
             AuthenticateSession::class,
@@ -34,10 +44,38 @@ return Application::configure(basePath: dirname(__DIR__))
             'no-store' => NoStore::class,
             'two-factor.required' => EnsureTwoFactor::class,
             'role' => EnsureRole::class,
+            'simulation.enabled' => EnsureSimulationEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (AccessDeniedHttpException $exception, Request $request): null {
+            $user = $request->user();
+
+            if (
+                $user instanceof User
+                && ($request->routeIs('admin.*') || $request->is('admin', 'admin/*'))
+                && $request->attributes->get('security.access_denied_logged') !== true
+            ) {
+                $request->attributes->set('security.access_denied_logged', true);
+
+                app(AuditLogger::class)->log(
+                    category: AuditCategory::Security,
+                    event: 'security.access_denied',
+                    actor: $user,
+                    subjectType: User::class,
+                    subjectId: $user->id,
+                    request: $request,
+                    metadata: [
+                        'route' => (string) ($request->route()?->getName() ?? ''),
+                        'role' => $user->role->value,
+                    ],
+                );
+            }
+
+            return null;
+        });
     })->create();
