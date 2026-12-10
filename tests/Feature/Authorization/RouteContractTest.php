@@ -57,6 +57,7 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'invitations.accept.show' => ['method' => 'GET|HEAD', 'uri' => 'invitations/{user:ulid}/accept'],
         'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
         'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
+        'csp.report' => ['method' => 'POST', 'uri' => 'csp-report'],
     ];
 
     $postMvpRouteNames = [

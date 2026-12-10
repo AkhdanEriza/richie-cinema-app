@@ -35,6 +35,7 @@ it('protects every registered route with auth unless explicitly whitelisted as p
         'verification.send',
         'invitations.accept.show',
         'invitations.accept.store',
+        'csp.report',
     ];
 
     $publicUris = [
