@@ -12,12 +12,14 @@ use App\Policies\ReportPolicy;
 use App\Policies\UserPolicy;
 use App\Support\ConfigGuard;
 use App\Support\FailOpenNotPwnedVerifier;
+use App\Support\RateLimitCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -50,8 +52,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureAuthorization();
+        $this->configureRateLimiting();
         $this->bootConfigGuard();
         $this->configureLoggingAndRequestTracking();
+    }
+
+    protected function configureRateLimiting(): void
+    {
+        ThrottleRequests::shouldHashKeys(false);
+        RateLimitCatalog::register($this->app);
     }
 
     protected function configureLoggingAndRequestTracking(): void

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\RateLimitCatalog;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\RateLimiter;
@@ -56,6 +57,7 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'invitations.accept.show' => ['method' => 'GET|HEAD', 'uri' => 'invitations/{user:ulid}/accept'],
         'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
         'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
+        'csp.report' => ['method' => 'POST', 'uri' => 'csp-report'],
     ];
 
     $postMvpRouteNames = [
@@ -211,8 +213,8 @@ it('restricts health readiness endpoint to internal addresses in Nginx config', 
 })->group('T-RT-07');
 
 it('registers all named rate limiters referenced by routes', function (): void {
-    foreach (['login', 'register', 'verification', 'password-reset', 'two-factor'] as $coreLimiter) {
-        expect(RateLimiter::limiter($coreLimiter))->not->toBeNull();
+    foreach (RateLimitCatalog::ALL_LIMITERS as $catalogLimiter) {
+        expect(RateLimiter::limiter($catalogLimiter))->not->toBeNull();
     }
 
     /** @var list<RoutingRoute> $routes */

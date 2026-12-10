@@ -139,6 +139,10 @@
 }
 
 @layer base {
+    html {
+        @apply bg-background;
+    }
+
     * {
         @apply border-border outline-ring/50;
     }
