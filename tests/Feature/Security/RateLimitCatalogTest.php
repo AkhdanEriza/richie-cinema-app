@@ -134,8 +134,8 @@ it('enforces all 16 catalog rate limiters with 429 and Retry-After header', func
             ->post(route('register.store'), [
                 'name' => 'Rina Putri',
                 'email' => 'rate-register@example.com',
-                'password' => 'bintang-malam-cikarang-2026',
-                'password_confirmation' => 'bintang-malam-cikarang-2026',
+                'password' => 'bintang malam di cikarang',
+                'password_confirmation' => 'bintang malam di cikarang',
             ]);
     }
 
@@ -143,8 +143,8 @@ it('enforces all 16 catalog rate limiters with 429 and Retry-After header', func
         ->post(route('register.store'), [
             'name' => 'Rina Putri',
             'email' => 'rate-register@example.com',
-            'password' => 'bintang-malam-cikarang-2026',
-            'password_confirmation' => 'bintang-malam-cikarang-2026',
+            'password' => 'bintang malam di cikarang',
+            'password_confirmation' => 'bintang malam di cikarang',
         ]);
     $registerBlocked->assertTooManyRequests();
     expect((int) $registerBlocked->headers->get('Retry-After'))->toBeGreaterThan(0);
