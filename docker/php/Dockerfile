@@ -64,7 +64,7 @@ COPY resources ./resources
 COPY routes ./routes
 
 RUN mkdir -p bootstrap/cache storage/framework/cache storage/framework/sessions storage/framework/views \
-    && CACHE_STORE=array SESSION_DRIVER=array npm run build
+    && CACHE_STORE=array SESSION_DRIVER=array SESSION_ENCRYPT=false npm run build
 
 FROM php-base AS runtime
 

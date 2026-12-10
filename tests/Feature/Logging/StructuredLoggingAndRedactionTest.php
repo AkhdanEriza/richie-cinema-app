@@ -350,7 +350,18 @@ it('redacts passwords, tokens, authorization headers, cookies, 2fa codes, emails
         ->and($probeLine['context']['password'])->toBe(LogRedactor::REDACTED)
         ->and($probeLine['context']['email_hmac'])->toBe($canaryEmailHmac)
         ->and($probeLine['context']['status_code'])->toBe(422)
-        ->and($probeLine['context']['exception']['code'])->toBe(422);
+        ->and($probeLine['context']['exception']['code'])->toBe(422)
+        ->and($probeLine['context']['exception']['file'])->toContain('StructuredLoggingAndRedactionTest.php')
+        ->not->toContain(LogRedactor::REDACTED);
+
+    $redactor = app(LogRedactor::class);
+    $stackPath = '/app/vendor/laravel/framework/src/Illuminate/Encryption/EncryptionServiceProvider.php:83';
+    expect($redactor->redactString($stackPath))->toBe($stackPath)
+        ->and($redactor->redactString('AbCdEf1234567890GhIjKlMnOpQrStUvWx=='))->toBe(LogRedactor::REDACTED)
+        ->and($redactor->redactNormalizedException(['message' => 'AbCdEfGhIjKlMnOpQrStUvWxYzAbCdEf']))
+        ->toBe(['message' => LogRedactor::REDACTED])
+        ->and($redactor->redactArray(['detail' => 'AbCdEf12/GhIjKl3MnOpQr4StUvWxYz5']))
+        ->toBe(['detail' => LogRedactor::REDACTED]);
 })->group('T-LG-04', 'T-CF-10');
 
 it('redacts QR tokens and ticket validation values from application logs, audit logs, and nginx access logs', function (): void {

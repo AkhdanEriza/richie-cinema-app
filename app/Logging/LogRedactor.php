@@ -158,13 +158,47 @@ final class LogRedactor
         ) ?? $result;
 
         if (! $allowOpaqueId) {
-            $result = preg_replace([
-                '/\b[a-fA-F0-9]{40,}\b/',
-                '/\b(?=[A-Za-z0-9+\/_=-]{32,}\b)(?=.*[A-Z])(?=.*[a-z])(?=.*\d)[A-Za-z0-9+\/_=-]{32,}\b/',
-            ], self::REDACTED, $result) ?? $result;
+            $result = preg_replace('/\b[a-fA-F0-9]{40,}\b/', self::REDACTED, $result) ?? $result;
+            $result = $this->redactOpaqueCredentials($result);
         }
 
         return $result;
+    }
+
+    private function redactOpaqueCredentials(string $value): string
+    {
+        return preg_replace_callback(
+            '/(?<![A-Za-z0-9+\/_=-])([A-Za-z0-9+\/_-]{32,}={0,2})(\.[A-Za-z0-9]+)?(?![A-Za-z0-9+\/_=-])/',
+            static function (array $matches): string {
+                $fullMatch = $matches[0];
+                $token = $matches[1];
+                $extension = $matches[2] ?? '';
+
+                if (
+                    $extension !== ''
+                    || str_starts_with($token, '/')
+                    || preg_match('#^(?:app|bootstrap|config|database|docker|public|resources|routes|storage|tests|vendor)/#', $token) === 1
+                    || preg_match('/^(?:[a-z0-9_-]+\/)+[a-z0-9_-]+$/', $token) === 1
+                ) {
+                    return $fullMatch;
+                }
+
+                $hasUpper = preg_match('/[A-Z]/', $token) === 1;
+                $hasLower = preg_match('/[a-z]/', $token) === 1;
+
+                if (! $hasUpper || ! $hasLower) {
+                    return $fullMatch;
+                }
+
+                // Pure alphabetic strings require high uppercase density so PascalCase class names stay readable.
+                if (preg_match('/^[A-Za-z]+$/', $token) === 1 && preg_match_all('/[A-Z]/', $token) < 8) {
+                    return $fullMatch;
+                }
+
+                return self::REDACTED;
+            },
+            $value,
+        ) ?? $value;
     }
 
     public function maskPath(string $path): string
