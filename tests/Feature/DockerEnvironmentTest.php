@@ -11,6 +11,7 @@ it('pins explicit image tags without latest in dockerfile and compose', function
 
     expect($dockerfile)->not->toBeFalse()
         ->toContain('AS runtime')
+        ->toContain('SESSION_ENCRYPT=false npm run build')
         ->not->toMatch('/^FROM\s+[^\s:]+:latest\b/m');
 
     expect($compose)->not->toBeFalse()
