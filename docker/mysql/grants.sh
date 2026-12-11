@@ -2,8 +2,17 @@
 set -eu
 
 RW_TABLES="
+cinema_staff
+cinemas
 failed_jobs
+film_genre
+films
+genres
 password_reset_tokens
+pricing_rules
+seats
+showtimes
+studios
 users
 "
 

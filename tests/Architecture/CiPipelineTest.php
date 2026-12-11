@@ -264,3 +264,86 @@ it('scans full git history for secrets on pull requests and pushes', function ()
         ->toContain('--redact')
         ->toContain('${PR_BASE_SHA}..${PR_HEAD_SHA}');
 })->group('T-CI-07');
+
+it('verifies grant mapping in ci and fails when a migrated table is unmapped or stale', function (): void {
+    $root = projectRoot();
+    $workflow = readCiWorkflow();
+    $pestJob = extractCiJobSection($workflow, 'pest');
+    $buildJob = extractCiJobSection($workflow, 'build-image');
+
+    expect($buildJob)->toContain('pest')
+        ->and($pestJob)
+        ->toContain('php artisan migrate --force')
+        ->toContain('sh docker/mysql/grants.sh --apply')
+        ->toContain('sh docker/mysql/grants.sh --check');
+
+    $grantsScriptPath = $root.'/docker/mysql/grants.sh';
+    $grantsScript = (string) file_get_contents($grantsScriptPath);
+
+    preg_match_all('/^(?:RW_TABLES|APPEND_ONLY_TABLES|NO_GRANT_TABLES)="\n(.*?)\n"/ms', $grantsScript, $matches);
+    $mappedTables = [];
+    foreach ($matches[1] as $block) {
+        foreach (preg_split('/\R/', trim($block)) ?: [] as $line) {
+            $trimmed = trim($line);
+            if ($trimmed !== '') {
+                $mappedTables[] = $trimmed;
+            }
+        }
+    }
+    sort($mappedTables);
+
+    $stubDir = sys_get_temp_dir().'/grants_stub_'.bin2hex(random_bytes(6));
+    expect(mkdir($stubDir, 0755, true))->toBeTrue();
+
+    $stubMysql = $stubDir.'/mysql';
+    file_put_contents($stubMysql, "#!/bin/sh\nprintf '%s\\n' \"\${STUB_TABLES:-}\"\n");
+    chmod($stubMysql, 0755);
+
+    $baseEnv = [
+        'PATH' => $stubDir.':'.(getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin'),
+        'DB_HOST' => '127.0.0.1',
+        'DB_PORT' => '3306',
+        'DB_DATABASE' => 'richie_cinema_test',
+        'MYSQL_ROOT_PASSWORD' => 'ci_throwaway_not_a_secret',
+    ];
+
+    try {
+        $passing = new Process(
+            ['sh', $grantsScriptPath, '--check'],
+            $root,
+            [...$baseEnv, 'STUB_TABLES' => implode("\n", $mappedTables)],
+        );
+        $passing->run();
+
+        expect($passing->getExitCode())->toBe(0)
+            ->and($passing->getOutput())->toContain('Grant mapping verified for richie_cinema_test.');
+
+        $unmapped = new Process(
+            ['sh', $grantsScriptPath, '--check'],
+            $root,
+            [...$baseEnv, 'STUB_TABLES' => implode("\n", [...$mappedTables, 'unmapped_catalog_probe'])],
+        );
+        $unmapped->run();
+
+        expect($unmapped->getExitCode())->toBe(1)
+            ->and($unmapped->getErrorOutput())
+            ->toContain('Unmapped tables found in database richie_cinema_test:')
+            ->toContain('unmapped_catalog_probe');
+
+        $missingActual = array_values(array_diff($mappedTables, ['showtimes']));
+        $stale = new Process(
+            ['sh', $grantsScriptPath, '--check'],
+            $root,
+            [...$baseEnv, 'STUB_TABLES' => implode("\n", $missingActual)],
+        );
+        $stale->run();
+
+        expect($stale->getExitCode())->toBe(1)
+            ->and($stale->getErrorOutput())
+            ->toContain('Mapped tables not found in database richie_cinema_test:')
+            ->toContain('showtimes');
+    } finally {
+        @unlink($stubMysql);
+        @rmdir($stubDir);
+    }
+})->group('T-CI-08');

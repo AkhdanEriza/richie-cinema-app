@@ -87,6 +87,27 @@ it('enforces append-only and least-privilege database grants for richie_cinema_a
 
         $userCount = $appPdo->query('SELECT COUNT(*) FROM users')?->fetchColumn();
         expect($userCount)->not->toBeFalse();
+
+        $insertCinema = $appPdo->prepare(
+            'INSERT INTO cinemas (slug, name, city, address, is_enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        );
+        $insertCinema->execute([
+            'grant-probe-cinema',
+            'Grant Probe Cinema',
+            'Cikarang',
+            'Jl. Grant Probe',
+            1,
+            '2026-12-12 00:00:00',
+            '2026-12-12 00:00:00',
+        ]);
+        $cinemaId = (int) $appPdo->lastInsertId();
+        expect($cinemaId)->toBeGreaterThan(0);
+
+        $updateCinema = $appPdo->prepare('UPDATE cinemas SET name = ? WHERE id = ?');
+        $updateCinema->execute(['Grant Probe Cinema Updated', $cinemaId]);
+
+        $deleteCinema = $appPdo->prepare('DELETE FROM cinemas WHERE id = ?');
+        $deleteCinema->execute([$cinemaId]);
     } finally {
         if ($appPdo->inTransaction()) {
             $appPdo->rollBack();
@@ -132,11 +153,29 @@ it('maps every migrated table in grants.sh and fails when an unmapped table exis
     $allMapped = array_merge($rwTables, $appendOnlyTables, $noGrantTables);
     expect(count($allMapped))->toBe(count(array_unique($allMapped)));
 
+    $catalogRwTables = [
+        'cinema_staff',
+        'cinemas',
+        'film_genre',
+        'films',
+        'genres',
+        'pricing_rules',
+        'seats',
+        'showtimes',
+        'studios',
+    ];
+
     expect($appendOnlyTables)->toContain('audit_logs')
         ->and($rwTables)->not->toContain('audit_logs')
         ->and($noGrantTables)->toContain('migrations')
         ->and($rwTables)->not->toContain('migrations')
         ->and($appendOnlyTables)->not->toContain('migrations');
+
+    foreach ($catalogRwTables as $catalogTable) {
+        expect($rwTables)->toContain($catalogTable)
+            ->and($appendOnlyTables)->not->toContain($catalogTable)
+            ->and($noGrantTables)->not->toContain($catalogTable);
+    }
 
     /** @var list<object{TABLE_NAME: string}> $rows */
     $rows = DB::select(
