@@ -69,4 +69,12 @@ class AuditLog extends Model
     {
         return $this->belongsTo(User::class, 'actor_user_id');
     }
+
+    /**
+     * @return BelongsTo<Cinema, $this>
+     */
+    public function cinema(): BelongsTo
+    {
+        return $this->belongsTo(Cinema::class);
+    }
 }

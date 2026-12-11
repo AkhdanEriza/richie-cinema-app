@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -63,6 +64,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasUsablePassword(): bool
     {
         return is_string($this->password) && $this->password !== '';
+    }
+
+    /**
+     * @return HasOne<CinemaStaff, $this>
+     */
+    public function cinemaStaff(): HasOne
+    {
+        return $this->hasOne(CinemaStaff::class);
     }
 
     public function loadedCinemaId(): ?int
