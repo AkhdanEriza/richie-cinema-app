@@ -13,21 +13,42 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 it('applies CinemaScope and ScopesToCinema query scope across real records', function (): void {
+    $now = now();
+    $cinemaTenId = DB::table('cinemas')->insertGetId([
+        'slug' => 'scope-cinema-10',
+        'name' => 'Scope Cinema 10',
+        'city' => 'Cikarang',
+        'address' => 'Jl. Scope 10',
+        'is_enabled' => true,
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $cinemaTwentyId = DB::table('cinemas')->insertGetId([
+        'slug' => 'scope-cinema-20',
+        'name' => 'Scope Cinema 20',
+        'city' => 'Cikarang',
+        'address' => 'Jl. Scope 20',
+        'is_enabled' => true,
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
     $cinemaTenLog = AuditLog::query()->create([
-        'occurred_at' => now(),
+        'occurred_at' => $now,
         'category' => AuditCategory::Data,
         'event' => 'data.cinema_ten_event',
-        'cinema_id' => 10,
+        'cinema_id' => $cinemaTenId,
     ]);
 
     $cinemaTwentyLog = AuditLog::query()->create([
-        'occurred_at' => now(),
+        'occurred_at' => $now,
         'category' => AuditCategory::Data,
         'event' => 'data.cinema_twenty_event',
-        'cinema_id' => 20,
+        'cinema_id' => $cinemaTwentyId,
     ]);
 
     $allIds = AuditLog::query()
@@ -36,14 +57,14 @@ it('applies CinemaScope and ScopesToCinema query scope across real records', fun
         ->all();
 
     $cinemaTenIds = AuditLog::query()
-        ->forScope(CinemaScope::cinema(10))
+        ->forScope(CinemaScope::cinema($cinemaTenId))
         ->pluck('id')
         ->all();
 
     $orGroupedIds = AuditLog::query()
         ->where('event', 'data.cinema_twenty_event')
         ->orWhere('event', 'data.cinema_ten_event')
-        ->forScope(CinemaScope::cinema(10))
+        ->forScope(CinemaScope::cinema($cinemaTenId))
         ->pluck('id')
         ->all();
 
@@ -62,7 +83,7 @@ it('applies CinemaScope and ScopesToCinema query scope across real records', fun
     $orGroupedWithGlobalScopeIds = $scopedAuditLogModel::query()
         ->where('event', 'data.cinema_twenty_event')
         ->orWhere('event', 'data.cinema_ten_event')
-        ->forScope(CinemaScope::cinema(10))
+        ->forScope(CinemaScope::cinema($cinemaTenId))
         ->pluck('id')
         ->all();
 
@@ -74,9 +95,9 @@ it('applies CinemaScope and ScopesToCinema query scope across real records', fun
     $finder = app(ScopedFinder::class);
 
     expect($finder->auditLog(CinemaScope::all(), $cinemaTwentyLog->id)->id)->toBe($cinemaTwentyLog->id)
-        ->and($finder->auditLog(CinemaScope::cinema(10), $cinemaTenLog->id)->id)->toBe($cinemaTenLog->id);
+        ->and($finder->auditLog(CinemaScope::cinema($cinemaTenId), $cinemaTenLog->id)->id)->toBe($cinemaTenLog->id);
 
-    expect(fn (): AuditLog => $finder->auditLog(CinemaScope::cinema(10), $cinemaTwentyLog->id))
+    expect(fn (): AuditLog => $finder->auditLog(CinemaScope::cinema($cinemaTenId), $cinemaTwentyLog->id))
         ->toThrow(ModelNotFoundException::class);
 })->group('T-AZ-27');
 
@@ -164,11 +185,22 @@ it('logs security.access_denied exactly once for admin role denial and authoriza
     $cinemaAdmin = User::factory()->withRole(UserRole::CinemaAdmin)->withTwoFactor()->create();
     $superAdmin = User::factory()->withRole(UserRole::SuperAdmin)->withTwoFactor()->create();
 
+    $now = now();
+    $otherCinemaId = DB::table('cinemas')->insertGetId([
+        'slug' => 'other-cinema-123',
+        'name' => 'Other Cinema 123',
+        'city' => 'Cikarang',
+        'address' => 'Jl. Other 123',
+        'is_enabled' => true,
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
     $otherCinemaLog = AuditLog::query()->create([
-        'occurred_at' => now(),
+        'occurred_at' => $now,
         'category' => AuditCategory::Data,
         'event' => 'data.other_cinema',
-        'cinema_id' => 123,
+        'cinema_id' => $otherCinemaId,
     ]);
 
     $this->actingAs($customer)
