@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\UserRole;
+use App\Models\Cinema;
+use App\Models\CinemaStaff;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -76,5 +78,41 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'locked_at' => now(),
         ]);
+    }
+
+    public function customer(): static
+    {
+        return $this->withRole(UserRole::Customer);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->withRole(UserRole::SuperAdmin);
+    }
+
+    public function cinemaAdmin(?Cinema $cinema = null): static
+    {
+        return $this->withRole(UserRole::CinemaAdmin)
+            ->afterCreating(function (User $user) use ($cinema): void {
+                $targetCinema = $cinema ?? Cinema::factory()->create();
+                $assignment = CinemaStaff::query()->create([
+                    'user_id' => $user->id,
+                    'cinema_id' => $targetCinema->id,
+                ]);
+                $user->setRelation('cinemaStaff', $assignment);
+            });
+    }
+
+    public function validator(?Cinema $cinema = null): static
+    {
+        return $this->withRole(UserRole::Validator)
+            ->afterCreating(function (User $user) use ($cinema): void {
+                $targetCinema = $cinema ?? Cinema::factory()->create();
+                $assignment = CinemaStaff::query()->create([
+                    'user_id' => $user->id,
+                    'cinema_id' => $targetCinema->id,
+                ]);
+                $user->setRelation('cinemaStaff', $assignment);
+            });
     }
 }

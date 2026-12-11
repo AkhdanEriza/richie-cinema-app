@@ -7,8 +7,10 @@ namespace App\Models;
 use App\Enums\StudioType;
 use App\Models\Concerns\ScopesToCinema;
 use Carbon\CarbonImmutable;
+use Database\Factories\StudioFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,7 +29,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['cinema_id', 'name', 'type', 'grid_rows', 'grid_cols'])]
 class Studio extends Model
 {
-    use HasUlids, ScopesToCinema;
+    /** @use HasFactory<StudioFactory> */
+    use HasFactory, HasUlids, ScopesToCinema;
 
     /**
      * @var array<string, mixed>
