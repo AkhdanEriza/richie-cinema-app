@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,11 +16,23 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            GenreSeeder::class,
+            FilmSeeder::class,
+            CinemaSeeder::class,
+            ShowtimeSeeder::class,
         ]);
+
+        if (app()->environment(['local', 'testing']) || config('richie_cinema.demo.mode') === true) {
+            $this->call(DemoCustomerSeeder::class);
+        }
+
+        if (app()->environment(['local', 'testing'])) {
+            $this->call(DemoStaffSeeder::class);
+        }
+
+        if (app()->environment('local') || (config('richie_cinema.demo.mode') === true && ! app()->runningUnitTests())) {
+            $this->call(DemoHistorySeeder::class);
+        }
     }
 }
