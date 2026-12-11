@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Pasukan Cahaya">
+  <defs>
+    <linearGradient id="bg-cahaya" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-cahaya)"/>
+  <circle cx="200" cy="230" r="115" fill="none" stroke="#38BDF8" stroke-width="2" opacity="0.45"/>
+  <circle cx="200" cy="230" r="82" fill="none" stroke="#F472B6" stroke-width="2" opacity="0.65"/>
+  <polygon points="200,118 258,295 200,258 142,295" fill="#E0F2FE" opacity="0.92"/>
+  <polygon points="200,145 232,272 200,248 168,272" fill="#0284C7"/>
+  <circle cx="90" cy="110" r="2.5" fill="#FDE68A"/><circle cx="320" cy="135" r="2" fill="#FDE68A"/>
+  <circle cx="70" cy="280" r="2" fill="#7DD3FC"/><circle cx="340" cy="295" r="2.5" fill="#F9A8D4"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#4338CA"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">13+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#93C5FD">AKSI · FIKSI ILMIAH</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="800" fill="#FFFFFF">PASUKAN</text>
+  <text x="200" y="535" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="800" fill="#38BDF8">CAHAYA</text>
+</svg>

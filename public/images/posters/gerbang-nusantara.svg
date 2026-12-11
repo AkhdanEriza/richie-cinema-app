@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Gerbang Nusantara">
+  <defs>
+    <linearGradient id="bg-gerbang" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="55%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-gerbang)"/>
+  <circle cx="200" cy="215" r="76" fill="#FDE047" opacity="0.88"/>
+  <path d="M95 375 L125 185 L165 185 L165 375 Z" fill="#1E293B"/>
+  <path d="M305 375 L275 185 L235 185 L235 375 Z" fill="#1E293B"/>
+  <rect x="115" y="165" width="170" height="24" rx="4" fill="#A16207"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#0F766E"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">13+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#99F6E4">AKSI · PETUALANGAN</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FFFFFF">GERBANG</text>
+  <text x="200" y="534" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FDE047">NUSANTARA</text>
+</svg>

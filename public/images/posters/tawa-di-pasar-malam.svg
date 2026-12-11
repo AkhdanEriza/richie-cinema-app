@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Tawa di Pasar Malam">
+  <defs>
+    <linearGradient id="bg-pasar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4C1D95"/>
+      <stop offset="60%" stop-color="#BE185D"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-pasar)"/>
+  <circle cx="200" cy="230" r="102" fill="none" stroke="#FDE047" stroke-width="6"/>
+  <circle cx="200" cy="230" r="32" fill="#FDE047"/>
+  <g stroke="#FDE047" stroke-width="3" opacity="0.8">
+    <line x1="200" y1="128" x2="200" y2="332"/><line x1="98" y1="230" x2="302" y2="230"/>
+    <line x1="128" y1="158" x2="272" y2="302"/><line x1="272" y1="158" x2="128" y2="302"/>
+  </g>
+  <circle cx="200" cy="128" r="12" fill="#F472B6"/><circle cx="200" cy="332" r="12" fill="#38BDF8"/>
+  <circle cx="98" cy="230" r="12" fill="#4ADE80"/><circle cx="302" cy="230" r="12" fill="#FB923C"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#A16207"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">13+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#FDE68A">KOMEDI</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="26" font-weight="800" fill="#FFFFFF">TAWA DI</text>
+  <text x="200" y="534" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="26" font-weight="800" fill="#FDE047">PASAR MALAM</text>
+</svg>
