@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Pulau Tanpa Peta">
+  <defs>
+    <linearGradient id="bg-pulau" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="60%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-pulau)"/>
+  <circle cx="295" cy="135" r="42" fill="#FDE047"/>
+  <path d="M0 365 Q100 335 200 365 T400 365 L400 600 L0 600 Z" fill="#064E3B"/>
+  <path d="M90 345 Q200 245 310 345 Z" fill="#16A34A"/>
+  <path d="M188 280 Q175 215 208 180" fill="none" stroke="#78350F" stroke-width="10" stroke-linecap="round"/>
+  <path d="M208 180 Q168 160 152 190 M208 180 Q245 160 264 192 M208 180 Q206 140 236 146" fill="none" stroke="#22C55E" stroke-width="8" stroke-linecap="round"/>
+  <rect x="28" y="28" width="48" height="28" rx="6" fill="#15803D"/>
+  <text x="52" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">SU</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#CCFBF1">ANIMASI · PETUALANGAN</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FFFFFF">PULAU</text>
+  <text x="200" y="534" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FDE047">TANPA PETA</text>
+</svg>

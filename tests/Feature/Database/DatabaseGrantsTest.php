@@ -108,6 +108,82 @@ it('enforces append-only and least-privilege database grants for richie_cinema_a
 
         $deleteCinema = $appPdo->prepare('DELETE FROM cinemas WHERE id = ?');
         $deleteCinema->execute([$cinemaId]);
+
+        $insertWebhook = $appPdo->prepare(
+            'INSERT INTO payment_webhook_events (event_id, payment_attempt_id, event_type, outcome, payload, received_at, processed_at, created_at) VALUES (?, NULL, ?, ?, ?, ?, ?, ?)',
+        );
+        $insertWebhook->execute([
+            'evt-grant-probe-1',
+            'payment.succeeded',
+            'processed',
+            '{"ok":true}',
+            '2026-12-12 00:00:00',
+            '2026-12-12 00:00:00',
+            '2026-12-12 00:00:00',
+        ]);
+        $webhookId = (int) $appPdo->lastInsertId();
+        expect($webhookId)->toBeGreaterThan(0);
+
+        assertMySqlPermissionDenied(static function () use ($appPdo, $webhookId): void {
+            $stmt = $appPdo->prepare('UPDATE payment_webhook_events SET outcome = ? WHERE id = ?');
+            $stmt->execute(['ignored_state', $webhookId]);
+        });
+
+        assertMySqlPermissionDenied(static function () use ($appPdo, $webhookId): void {
+            $stmt = $appPdo->prepare('DELETE FROM payment_webhook_events WHERE id = ?');
+            $stmt->execute([$webhookId]);
+        });
+
+        $insertCinemaForValidation = $appPdo->prepare(
+            'INSERT INTO cinemas (slug, name, city, address, is_enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        );
+        $insertCinemaForValidation->execute([
+            'grant-probe-val-cinema',
+            'Grant Probe Val Cinema',
+            'Cikarang',
+            'Jl. Probe',
+            1,
+            '2026-12-12 00:00:00',
+            '2026-12-12 00:00:00',
+        ]);
+        $valCinemaId = (int) $appPdo->lastInsertId();
+
+        $insertValidatorUser = $appPdo->prepare(
+            'INSERT INTO users (ulid, name, email, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        );
+        $insertValidatorUser->execute([
+            '01j00000000000000000000001',
+            'Grant Validator',
+            'grant-validator@richie-cinema.example',
+            'validator',
+            '2026-12-12 00:00:00',
+            '2026-12-12 00:00:00',
+        ]);
+        $valUserId = (int) $appPdo->lastInsertId();
+
+        $insertValidation = $appPdo->prepare(
+            'INSERT INTO ticket_validations (ticket_id, validator_user_id, cinema_id, outcome, attempted_at, request_id, created_at) VALUES (NULL, ?, ?, ?, ?, ?, ?)',
+        );
+        $insertValidation->execute([
+            $valUserId,
+            $valCinemaId,
+            'rejected_not_found',
+            '2026-12-12 00:00:00',
+            'req-grant-probe-1',
+            '2026-12-12 00:00:00',
+        ]);
+        $validationId = (int) $appPdo->lastInsertId();
+        expect($validationId)->toBeGreaterThan(0);
+
+        assertMySqlPermissionDenied(static function () use ($appPdo, $validationId): void {
+            $stmt = $appPdo->prepare('UPDATE ticket_validations SET outcome = ? WHERE id = ?');
+            $stmt->execute(['accepted', $validationId]);
+        });
+
+        assertMySqlPermissionDenied(static function () use ($appPdo, $validationId): void {
+            $stmt = $appPdo->prepare('DELETE FROM ticket_validations WHERE id = ?');
+            $stmt->execute([$validationId]);
+        });
     } finally {
         if ($appPdo->inTransaction()) {
             $appPdo->rollBack();
@@ -154,20 +230,34 @@ it('maps every migrated table in grants.sh and fails when an unmapped table exis
     expect(count($allMapped))->toBe(count(array_unique($allMapped)));
 
     $catalogRwTables = [
+        'booking_seats',
+        'bookings',
         'cinema_staff',
         'cinemas',
         'film_genre',
         'films',
         'genres',
+        'payment_attempts',
         'pricing_rules',
         'seats',
         'showtimes',
         'studios',
+        'tickets',
     ];
 
-    expect($appendOnlyTables)->toContain('audit_logs')
-        ->and($rwTables)->not->toContain('audit_logs')
-        ->and($noGrantTables)->toContain('migrations')
+    $expectedAppendOnlyTables = [
+        'audit_logs',
+        'payment_webhook_events',
+        'ticket_validations',
+    ];
+
+    foreach ($expectedAppendOnlyTables as $appendOnlyTable) {
+        expect($appendOnlyTables)->toContain($appendOnlyTable)
+            ->and($rwTables)->not->toContain($appendOnlyTable)
+            ->and($noGrantTables)->not->toContain($appendOnlyTable);
+    }
+
+    expect($noGrantTables)->toContain('migrations')
         ->and($rwTables)->not->toContain('migrations')
         ->and($appendOnlyTables)->not->toContain('migrations');
 

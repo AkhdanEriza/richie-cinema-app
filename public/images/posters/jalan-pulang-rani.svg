@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Jalan Pulang Rani">
+  <defs>
+    <linearGradient id="bg-rani" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5F8"/>
+      <stop offset="50%" stop-color="#FBCFE8"/>
+      <stop offset="100%" stop-color="#9D174D"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-rani)"/>
+  <circle cx="200" cy="190" r="68" fill="#FDE68A"/>
+  <path d="M110 385 L178 230 L222 230 L290 385 Z" fill="#FFFFFF" opacity="0.9"/>
+  <line x1="200" y1="245" x2="200" y2="375" stroke="#BE185D" stroke-width="4" stroke-dasharray="12 10"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#BE185D"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">13+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#FCE7F3">DRAMA</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FFFFFF">JALAN</text>
+  <text x="200" y="534" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FDE68A">PULANG RANI</text>
+</svg>

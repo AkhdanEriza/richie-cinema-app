@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Bayangan di Ujung Senja">
+  <defs>
+    <linearGradient id="bg-senja" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="55%" stop-color="#831843"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="sun-senja" cx="50%" cy="44%" r="34%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.95"/>
+      <stop offset="60%" stop-color="#F97316" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#831843" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-senja)"/>
+  <circle cx="200" cy="260" r="140" fill="url(#sun-senja)"/>
+  <circle cx="200" cy="260" r="56" fill="#FDBA74" opacity="0.85"/>
+  <path d="M0 370 L85 330 L145 360 L215 315 L295 355 L400 320 L400 600 L0 600 Z" fill="#0F172A" opacity="0.88"/>
+  <path d="M188 345 L200 265 L212 345 Z" fill="#020617"/>
+  <circle cx="200" cy="252" r="11" fill="#020617"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#BE185D"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">17+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#F9A8D4">THRILLER · DRAMA</text>
+  <text x="200" y="498" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="26" font-weight="800" fill="#FFFFFF">BAYANGAN DI</text>
+  <text x="200" y="532" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="26" font-weight="800" fill="#FDE68A">UJUNG SENJA</text>
+  <line x1="120" y1="556" x2="280" y2="556" stroke="#F472B6" stroke-width="2" opacity="0.7"/>
+</svg>

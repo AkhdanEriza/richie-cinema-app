@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Lagu untuk Fajar">
+  <defs>
+    <linearGradient id="bg-fajar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FCE7F3"/>
+      <stop offset="55%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#BE185D"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-fajar)"/>
+  <circle cx="200" cy="240" r="95" fill="#FFFBEB" opacity="0.88"/>
+  <path d="M180 285 V178 L250 162 V265" fill="none" stroke="#9D174D" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="166" cy="285" r="20" fill="#9D174D"/>
+  <circle cx="236" cy="265" r="20" fill="#9D174D"/>
+  <rect x="28" y="28" width="48" height="28" rx="6" fill="#15803D"/>
+  <text x="52" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">SU</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#FCE7F3">ROMANTIS · DRAMA</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FFFFFF">LAGU UNTUK</text>
+  <text x="200" y="534" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#FEF3C7">FAJAR</text>
+</svg>

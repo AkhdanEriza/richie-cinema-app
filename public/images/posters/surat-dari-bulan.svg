@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Surat dari Bulan">
+  <defs>
+    <linearGradient id="bg-bulan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-bulan)"/>
+  <circle cx="200" cy="215" r="88" fill="#E2E8F0"/>
+  <circle cx="172" cy="190" r="14" fill="#CBD5E1"/>
+  <circle cx="232" cy="232" r="20" fill="#CBD5E1"/>
+  <circle cx="215" cy="175" r="8" fill="#CBD5E1"/>
+  <rect x="132" y="275" width="136" height="84" rx="8" fill="#FFFFFF" stroke="#BE185D" stroke-width="3"/>
+  <polyline points="134,278 200,324 266,278" fill="none" stroke="#BE185D" stroke-width="3"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#4338CA"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">13+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#C7D2FE">FIKSI ILMIAH · DRAMA</text>
+  <text x="200" y="502" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="800" fill="#FFFFFF">SURAT</text>
+  <text x="200" y="536" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="28" font-weight="800" fill="#F9A8D4">DARI BULAN</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Dapur Nenek Sumi">
+  <defs>
+    <linearGradient id="bg-dapur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="65%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-dapur)"/>
+  <circle cx="200" cy="240" r="118" fill="#FFFFFF" opacity="0.8"/>
+  <path d="M125 270 H275 L258 340 H142 Z" fill="#B45309"/>
+  <rect x="115" y="254" width="170" height="16" rx="8" fill="#92400E"/>
+  <path d="M168 232 Q160 205 174 185" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>
+  <path d="M200 226 Q192 195 206 172" fill="none" stroke="#BE185D" stroke-width="5" stroke-linecap="round"/>
+  <path d="M232 232 Q224 205 238 185" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>
+  <rect x="28" y="28" width="48" height="28" rx="6" fill="#15803D"/>
+  <text x="52" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">SU</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#92400E">KOMEDI · DRAMA</text>
+  <text x="200" y="498" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#0F172A">DAPUR</text>
+  <text x="200" y="532" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="27" font-weight="800" fill="#BE185D">NENEK SUMI</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img" aria-label="Poster film Malam di Rumah Kosong">
+  <defs>
+    <linearGradient id="bg-horor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#09090B"/>
+      <stop offset="65%" stop-color="#27121E"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#bg-horor)"/>
+  <circle cx="290" cy="128" r="36" fill="#E2E8F0" opacity="0.85"/>
+  <polygon points="85,370 200,205 315,370" fill="#18181B"/>
+  <rect x="115" y="280" width="170" height="105" fill="#18181B"/>
+  <rect x="180" y="305" width="40" height="58" rx="4" fill="#B91C1C" opacity="0.85"/>
+  <rect x="132" y="305" width="26" height="30" fill="#FDE68A" opacity="0.7"/>
+  <rect x="242" y="305" width="26" height="30" fill="#18181B" stroke="#52525B"/>
+  <rect x="28" y="28" width="52" height="28" rx="6" fill="#B91C1C"/>
+  <text x="54" y="47" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">17+</text>
+  <text x="200" y="458" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#FCA5A5">HOROR</text>
+  <text x="200" y="500" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="25" font-weight="800" fill="#FFFFFF">MALAM DI</text>
+  <text x="200" y="534" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="25" font-weight="800" fill="#F87171">RUMAH KOSONG</text>
+</svg>
