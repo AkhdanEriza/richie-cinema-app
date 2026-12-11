@@ -2,6 +2,8 @@
 set -eu
 
 RW_TABLES="
+booking_seats
+bookings
 cinema_staff
 cinemas
 failed_jobs
@@ -9,15 +11,19 @@ film_genre
 films
 genres
 password_reset_tokens
+payment_attempts
 pricing_rules
 seats
 showtimes
 studios
+tickets
 users
 "
 
 APPEND_ONLY_TABLES="
 audit_logs
+payment_webhook_events
+ticket_validations
 "
 
 NO_GRANT_TABLES="
