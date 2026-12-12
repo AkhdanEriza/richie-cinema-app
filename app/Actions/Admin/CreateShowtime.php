@@ -9,6 +9,7 @@ use App\Models\Film;
 use App\Models\Showtime;
 use App\Models\Studio;
 use App\Pricing\PriceCalculator;
+use App\Support\ShowtimeOverlapChecker;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -17,6 +18,7 @@ final class CreateShowtime
 {
     public function __construct(
         private readonly PriceCalculator $priceCalculator,
+        private readonly ShowtimeOverlapChecker $overlapChecker,
     ) {}
 
     public function handle(
@@ -49,20 +51,17 @@ final class CreateShowtime
             ));
         }
 
-        $gapMinutes = (int) config('richie_cinema.showtime_cleaning_gap_minutes', 15);
-
-        return DB::transaction(static function () use ($studio, $film, $startsAt, $endsAt, $resolvedPrice, $gapMinutes): Showtime {
+        return DB::transaction(function () use ($studio, $film, $startsAt, $endsAt, $resolvedPrice): Showtime {
             $lockedStudio = Studio::query()
                 ->whereKey($studio->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $conflictingShowtime = Showtime::query()
-                ->where('studio_id', $lockedStudio->id)
-                ->where('starts_at', '<', $endsAt->addMinutes($gapMinutes))
-                ->where('ends_at', '>', $startsAt->subMinutes($gapMinutes))
-                ->orderBy('starts_at')
-                ->first();
+            $conflictingShowtime = $this->overlapChecker->findConflict(
+                $lockedStudio->id,
+                $startsAt,
+                $endsAt,
+            );
 
             if ($conflictingShowtime !== null) {
                 throw ShowtimeOverlapException::forConflict($conflictingShowtime);
