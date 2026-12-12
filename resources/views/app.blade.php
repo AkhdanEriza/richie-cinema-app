@@ -16,6 +16,12 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased bg-background text-foreground">
+        <noscript>
+            <div class="mx-auto max-w-xl p-6 text-sm text-foreground">
+                <p class="font-semibold">JavaScript diperlukan untuk membuka Richie Cinema.</p>
+                <p class="mt-1 text-muted-foreground">Aktifkan JavaScript di peramban kamu lalu muat ulang halaman ini.</p>
+            </div>
+        </noscript>
         <x-inertia::app />
     </body>
 </html>
