@@ -20,6 +20,10 @@ function routeMiddlewareList(RoutingRoute $route): array
 it('protects every registered route with auth unless explicitly whitelisted as public', function (): void {
     $publicRouteNames = [
         'home',
+        'films.index',
+        'films.show',
+        'cinemas.index',
+        'cinemas.show',
         'login',
         'login.store',
         'register',
