@@ -11,8 +11,12 @@ final class PersonName implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! is_string($value) || preg_match("/^[\p{L}\p{M}][\p{L}\p{M} .'-]{0,119}\\z/u", $value) !== 1) {
-            $fail('Nama hanya boleh berisi huruf, spasi, titik, apostrof, atau tanda hubung (maksimal 120 karakter).');
+        if (
+            ! is_string($value)
+            || strlen($value) > 480
+            || preg_match("/^[\p{L}\p{M}][\p{L}\p{M} .'-]{0,119}\z/u", $value) !== 1
+        ) {
+            $fail('validation.custom_rules.person_name')->translate();
         }
     }
 }

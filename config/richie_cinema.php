@@ -23,6 +23,7 @@ return [
     'price_max' => ConfigGuard::normalizeInt(env('RICHIE_CINEMA_PRICE_MAX', 1000000)),
     'report_max_days' => ConfigGuard::normalizeInt(env('RICHIE_CINEMA_REPORT_MAX_DAYS', 366)),
     'report_export_max_rows' => ConfigGuard::normalizeInt(env('RICHIE_CINEMA_EXPORT_MAX_ROWS', 50000)),
+    'trailer_allowed_hosts' => ['youtube.com', 'www.youtube.com', 'youtu.be', 'vimeo.com'],
     'demo_rolling_showtimes' => env('DEMO_ROLLING_SHOWTIMES', false),
 
     'payment' => [
