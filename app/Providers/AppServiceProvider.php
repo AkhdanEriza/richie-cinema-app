@@ -6,7 +6,13 @@ namespace App\Providers;
 
 use App\Logging\LogRedactor;
 use App\Models\AuditLog;
+use App\Models\Cinema;
+use App\Models\Film;
+use App\Models\Genre;
+use App\Models\Showtime;
+use App\Models\Studio;
 use App\Models\User;
+use App\Observers\CatalogCacheObserver;
 use App\Policies\AuditLogPolicy;
 use App\Policies\ReportPolicy;
 use App\Policies\UserPolicy;
@@ -55,6 +61,16 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->bootConfigGuard();
         $this->configureLoggingAndRequestTracking();
+        $this->configureCatalogObservers();
+    }
+
+    protected function configureCatalogObservers(): void
+    {
+        Film::observe(CatalogCacheObserver::class);
+        Cinema::observe(CatalogCacheObserver::class);
+        Studio::observe(CatalogCacheObserver::class);
+        Showtime::observe(CatalogCacheObserver::class);
+        Genre::observe(CatalogCacheObserver::class);
     }
 
     protected function configureRateLimiting(): void

@@ -1,11 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Http\Controllers\Catalog\CinemaController;
+use App\Http\Controllers\Catalog\FilmController;
+use App\Http\Controllers\Catalog\HomeController;
 use App\Http\Controllers\System\CspReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')
+Route::get('/', HomeController::class)
     ->middleware('throttle:global')
     ->name('home');
+
+Route::get('/films', [FilmController::class, 'index'])
+    ->middleware('throttle:search')
+    ->name('films.index');
+
+Route::get('/films/{film:slug}', [FilmController::class, 'show'])
+    ->middleware('throttle:global')
+    ->name('films.show');
+
+Route::get('/cinemas', [CinemaController::class, 'index'])
+    ->middleware('throttle:global')
+    ->name('cinemas.index');
+
+Route::get('/cinemas/{cinema:slug}', [CinemaController::class, 'show'])
+    ->middleware('throttle:global')
+    ->name('cinemas.show');
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy', 'verified', 'two-factor.required', 'no-store', 'throttle:global'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');

@@ -61,7 +61,7 @@ it('configures Nginx security headers, CSP report-only snippets, and strict asse
     $compose = (string) file_get_contents(base_path('docker-compose.yml'));
     $headerScript = (string) file_get_contents(base_path('scripts/check-security-headers.sh'));
     $appBlade = (string) file_get_contents(base_path('resources/views/app.blade.php'));
-    $welcomeVue = (string) file_get_contents(base_path('resources/js/pages/Welcome.vue'));
+    $homeVue = (string) file_get_contents(base_path('resources/js/pages/public/home.vue'));
 
     expect($defaultConf)
         ->toContain('map $request_path_no_query $permissions_policy')
@@ -96,7 +96,7 @@ it('configures Nginx security headers, CSP report-only snippets, and strict asse
     expect($compose)->toContain('./docker/nginx/snippets:/etc/nginx/snippets:ro');
     expect($headerScript)->toContain('content-security-policy-report-only');
     expect($appBlade)->not->toContain('<style>');
-    expect($welcomeVue)->not->toContain('https://rsms.me');
+    expect($homeVue)->not->toContain('https://rsms.me');
 })->group('T-SC-01', 'T-DK-08');
 
 it('sets private no-store cache headers on sensitive auth, settings, and admin routes', function (): void {
