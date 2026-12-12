@@ -4,26 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Requests\BaseFormRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 
-final class ResendVerificationRequest extends FormRequest
+final class ResendVerificationRequest extends BaseFormRequest
 {
     public function authorize(): bool
     {
         return true;
     }
 
-    protected function prepareForValidation(): void
+    /**
+     * @return list<string>
+     */
+    protected function emailFields(): array
     {
-        $email = $this->input('email');
-
-        if (is_string($email)) {
-            $cleaned = preg_replace('/\p{Cc}+/u', '', $email) ?? $email;
-            $cleaned = Str::lower(trim($cleaned));
-            $this->merge(['email' => $cleaned === '' ? null : $cleaned]);
-        }
+        return ['email'];
     }
 
     /**

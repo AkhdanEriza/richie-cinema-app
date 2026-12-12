@@ -6,12 +6,10 @@ namespace App\Http\Requests\Auth;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Http\Requests\BaseFormRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
-use Normalizer;
 
-final class RegisterRequest extends FormRequest
+final class RegisterRequest extends BaseFormRequest
 {
     use PasswordValidationRules, ProfileValidationRules;
 
@@ -20,33 +18,20 @@ final class RegisterRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
+    /**
+     * @return list<string>
+     */
+    protected function collapseSpacesFields(): array
     {
-        $merged = [];
+        return ['name'];
+    }
 
-        $name = $this->input('name');
-        if (is_string($name)) {
-            $cleaned = preg_replace('/\p{Cc}+/u', '', $name) ?? $name;
-            if (class_exists(Normalizer::class)) {
-                $normalized = Normalizer::normalize($cleaned, Normalizer::FORM_C);
-                if (is_string($normalized)) {
-                    $cleaned = $normalized;
-                }
-            }
-            $cleaned = preg_replace('/ {2,}/', ' ', trim($cleaned)) ?? trim($cleaned);
-            $merged['name'] = $cleaned === '' ? null : $cleaned;
-        }
-
-        $email = $this->input('email');
-        if (is_string($email)) {
-            $cleanedEmail = preg_replace('/\p{Cc}+/u', '', $email) ?? $email;
-            $cleanedEmail = Str::lower(trim($cleanedEmail));
-            $merged['email'] = $cleanedEmail === '' ? null : $cleanedEmail;
-        }
-
-        if ($merged !== []) {
-            $this->merge($merged);
-        }
+    /**
+     * @return list<string>
+     */
+    protected function emailFields(): array
+    {
+        return ['email'];
     }
 
     /**

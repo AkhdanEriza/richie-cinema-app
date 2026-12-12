@@ -5,47 +5,28 @@ declare(strict_types=1);
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Http\Requests\BaseFormRequest;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
-use Normalizer;
 
-class ProfileUpdateRequest extends FormRequest
+class ProfileUpdateRequest extends BaseFormRequest
 {
     use ProfileValidationRules;
 
     /**
-     * Prepare the data for validation.
+     * @return list<string>
      */
-    protected function prepareForValidation(): void
+    protected function collapseSpacesFields(): array
     {
-        $rawName = $this->input('name');
+        return ['name'];
+    }
 
-        if (is_string($rawName)) {
-            $cleanedName = preg_replace('/\p{Cc}+/u', '', $rawName);
-            $collapsedName = preg_replace('/\s+/u', ' ', trim(is_string($cleanedName) ? $cleanedName : $rawName));
-            $normalizedName = is_string($collapsedName) ? $collapsedName : trim($rawName);
-
-            if (class_exists(Normalizer::class)) {
-                $nfc = Normalizer::normalize($normalizedName, Normalizer::FORM_C);
-
-                if (is_string($nfc)) {
-                    $normalizedName = $nfc;
-                }
-            }
-
-            $this->merge(['name' => $normalizedName !== '' ? $normalizedName : null]);
-        }
-
-        $rawEmail = $this->input('email');
-
-        if (is_string($rawEmail)) {
-            $cleanedEmail = preg_replace('/\p{Cc}+/u', '', $rawEmail);
-            $normalizedEmail = Str::lower(trim(is_string($cleanedEmail) ? $cleanedEmail : $rawEmail));
-
-            $this->merge(['email' => $normalizedEmail !== '' ? $normalizedEmail : null]);
-        }
+    /**
+     * @return list<string>
+     */
+    protected function emailFields(): array
+    {
+        return ['email'];
     }
 
     /**

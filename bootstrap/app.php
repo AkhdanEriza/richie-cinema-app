@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AuditCategory;
+use App\Exceptions\StaleModelException;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnforceSessionPolicy;
 use App\Http\Middleware\EnsureAccountNotLocked;
@@ -85,6 +86,16 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return null;
+        });
+
+        $exceptions->render(function (StaleModelException $exception, Request $request): Response {
+            if ($request->expectsJson() || $request->header('X-Inertia') !== null) {
+                return response()->json(['message' => $exception->getMessage()], 409);
+            }
+
+            return response($exception->getMessage(), 409, [
+                'Content-Type' => 'text/plain; charset=UTF-8',
+            ]);
         });
 
         $exceptions->respond(

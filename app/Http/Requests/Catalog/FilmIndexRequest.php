@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Catalog;
 
+use App\Support\InputNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
-use Normalizer;
 
 class FilmIndexRequest extends FormRequest
 {
@@ -16,32 +16,18 @@ class FilmIndexRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $rawQuery = $this->query('q');
+        $cleaned = InputNormalizer::singleLineText($this->query('q'));
         $normalizedQuery = null;
-        if (is_string($rawQuery)) {
-            $cleaned = preg_replace('/\p{Cc}+/u', '', trim($rawQuery)) ?? '';
-            $cleaned = preg_replace('/\s+/u', ' ', $cleaned) ?? '';
-            if (class_exists(Normalizer::class)) {
-                $nfc = Normalizer::normalize($cleaned, Normalizer::FORM_C);
-                if (is_string($nfc)) {
-                    $cleaned = $nfc;
-                }
-            }
 
+        if ($cleaned !== null) {
             $length = mb_strlen($cleaned);
+
             if ($length >= 2 && $length <= 60) {
                 $normalizedQuery = $cleaned;
             }
         }
 
-        $rawGenre = $this->query('genre');
-        $normalizedGenre = null;
-        if (is_string($rawGenre)) {
-            $candidate = strtolower(trim($rawGenre));
-            if (strlen($candidate) <= 160 && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $candidate) === 1) {
-                $normalizedGenre = $candidate;
-            }
-        }
+        $normalizedGenre = InputNormalizer::validSlug($this->query('genre'));
 
         $rawStatus = $this->query('status');
         $normalizedStatus = is_string($rawStatus) && in_array($rawStatus, ['now', 'soon'], true)
@@ -53,8 +39,7 @@ class FilmIndexRequest extends FormRequest
             ? $rawSort
             : 'release_date';
 
-        $rawPage = $this->query('page', 1);
-        $parsedPage = filter_var($rawPage, FILTER_VALIDATE_INT);
+        $parsedPage = filter_var($this->query('page', 1), FILTER_VALIDATE_INT);
         $normalizedPage = is_int($parsedPage) && $parsedPage >= 1 && $parsedPage <= 10000
             ? $parsedPage
             : 1;
