@@ -587,7 +587,9 @@ it('serves all public catalog pages with status 200 and warning logs when Redis 
     $this->app->instance(CacheRateLimiter::class, $failingLimiter);
     RateLimiter::swap($failingLimiter);
     RateLimitCatalog::register($this->app);
-    Cache::swap(new Repository($failingStore));
+    Cache::extend('failing_catalog', fn (): Repository => new Repository($failingStore));
+    config()->set('cache.stores.failing_catalog', ['driver' => 'failing_catalog']);
+    config()->set('cache.default', 'failing_catalog');
 
     $this->get(route('home'))->assertOk();
     $this->get(route('films.index'))->assertOk();

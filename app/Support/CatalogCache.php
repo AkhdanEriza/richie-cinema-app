@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Closure;
-use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Cache\TaggableStore;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Redis\LimiterTimeoutException;
@@ -183,12 +182,6 @@ final class CatalogCache
 
     private function defaultRepository(): Repository
     {
-        $root = Cache::getFacadeRoot();
-
-        if ($root instanceof CacheRepository) {
-            return $root;
-        }
-
         return Cache::store();
     }
 

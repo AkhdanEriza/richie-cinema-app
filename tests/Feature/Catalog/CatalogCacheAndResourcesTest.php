@@ -279,7 +279,9 @@ it('falls back to resolver and logs warning when Redis cache is unavailable', fu
         }
     };
 
-    Cache::swap(new Repository($failingStore));
+    Cache::extend('failing_catalog', fn (): Repository => new Repository($failingStore));
+    config()->set('cache.stores.failing_catalog', ['driver' => 'failing_catalog']);
+    config()->set('cache.default', 'failing_catalog');
 
     $result = app(CatalogCache::class)->remember(['catalog'], 'catalog:home', 300, static fn (): array => ['status' => 'fallback']);
 
@@ -376,7 +378,9 @@ it('isolates catalog invalidation on non-taggable cache stores without flushing 
         }
     };
 
-    Cache::swap(new Repository($nonTaggableStore));
+    Cache::extend('non_taggable_catalog', fn (): Repository => new Repository($nonTaggableStore));
+    config()->set('cache.stores.non_taggable_catalog', ['driver' => 'non_taggable_catalog']);
+    config()->set('cache.default', 'non_taggable_catalog');
     Cache::put('unrelated:session-key', 'keep-me', 300);
 
     $cache = app(CatalogCache::class);
