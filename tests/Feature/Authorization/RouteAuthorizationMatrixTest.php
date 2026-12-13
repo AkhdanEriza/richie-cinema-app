@@ -24,6 +24,7 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
         'validator' => User::factory()->withRole(UserRole::Validator)->create(),
         'cinema_admin_no_2fa' => User::factory()->withRole(UserRole::CinemaAdmin)->create(),
         'cinema_admin_2fa' => User::factory()->withRole(UserRole::CinemaAdmin)->withTwoFactor()->create(),
+        'cinema_admin_assigned_2fa' => User::factory()->cinemaAdmin()->withTwoFactor()->create(),
         'super_admin_no_2fa' => User::factory()->withRole(UserRole::SuperAdmin)->create(),
         'super_admin_2fa' => User::factory()->withRole(UserRole::SuperAdmin)->withTwoFactor()->create(),
     };
@@ -63,10 +64,18 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'cinema admin without 2fa dashboard redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'dashboard', false, 302, 'settings.two-factor.show'],
     'cinema admin without 2fa admin reset-2fa redirects to setup' => ['cinema_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
     'cinema admin with 2fa admin reset-2fa forbidden (super admin only)' => ['cinema_admin_2fa', 'POST', 'admin.staff.reset-2fa', true, 403, null],
+    'cinema admin assigned with 2fa films index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.films.index', false, 200, null],
+    'cinema admin assigned with 2fa films create forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.films.create', false, 403, null],
+    'cinema admin assigned with 2fa cinemas index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.cinemas.index', false, 200, null],
+    'cinema admin assigned with 2fa cinemas create forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.cinemas.create', false, 403, null],
 
     'super admin without 2fa admin reset-2fa redirects to setup' => ['super_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
     'super admin with 2fa without confirm redirects to password confirm' => ['super_admin_2fa', 'POST', 'admin.staff.reset-2fa', false, 302, 'password.confirm'],
     'super admin with 2fa and confirm succeeds' => ['super_admin_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, null],
+    'super admin with 2fa films index ok' => ['super_admin_2fa', 'GET', 'admin.films.index', false, 200, null],
+    'super admin with 2fa films create ok' => ['super_admin_2fa', 'GET', 'admin.films.create', false, 200, null],
+    'super admin with 2fa cinemas index ok' => ['super_admin_2fa', 'GET', 'admin.cinemas.index', false, 200, null],
+    'super admin with 2fa cinemas create ok' => ['super_admin_2fa', 'GET', 'admin.cinemas.create', false, 200, null],
 ])->group('T-AZ-17', 'T-AZ-01', 'T-AZ-02', 'T-AZ-06', 'T-AZ-12', 'T-AZ-25', 'T-AZ-26');
 
 it('records security.access_denied audit log when customer or validator accesses admin routes', function (UserRole $role): void {

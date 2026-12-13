@@ -60,6 +60,20 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'settings.two-factor.show' => ['method' => 'GET|HEAD', 'uri' => 'settings/two-factor'],
         'invitations.accept.show' => ['method' => 'GET|HEAD', 'uri' => 'invitations/{user:ulid}/accept'],
         'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
+        'admin.films.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/films'],
+        'admin.films.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/films/create'],
+        'admin.films.store' => ['method' => 'POST', 'uri' => 'admin/films'],
+        'admin.films.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/films/{film}/edit'],
+        'admin.films.update' => ['method' => 'PUT', 'uri' => 'admin/films/{film}'],
+        'admin.films.destroy' => ['method' => 'DELETE', 'uri' => 'admin/films/{film}'],
+        'admin.films.restore' => ['method' => 'POST', 'uri' => 'admin/films/{film}/restore'],
+        'admin.cinemas.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/cinemas'],
+        'admin.cinemas.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/cinemas/create'],
+        'admin.cinemas.store' => ['method' => 'POST', 'uri' => 'admin/cinemas'],
+        'admin.cinemas.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/cinemas/{cinema}/edit'],
+        'admin.cinemas.update' => ['method' => 'PUT', 'uri' => 'admin/cinemas/{cinema}'],
+        'admin.cinemas.disable' => ['method' => 'POST', 'uri' => 'admin/cinemas/{cinema}/disable'],
+        'admin.cinemas.enable' => ['method' => 'POST', 'uri' => 'admin/cinemas/{cinema}/enable'],
         'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
         'csp.report' => ['method' => 'POST', 'uri' => 'csp-report'],
     ];
@@ -168,6 +182,16 @@ it('enforces contracted middleware stacks on account and admin routes', function
         ->toContain('no-store')
         ->toContain('role:super_admin')
         ->toContain('password.confirm');
+
+    foreach (['admin.films.destroy', 'admin.cinemas.disable'] as $confirmRouteName) {
+        $confirmRoute = $routes->getByName($confirmRouteName);
+        expect($confirmRoute)->not->toBeNull();
+        assert($confirmRoute instanceof RoutingRoute);
+        expect($confirmRoute->gatherMiddleware())
+            ->toContain('role:super_admin')
+            ->toContain('password.confirm')
+            ->toContain('throttle:admin-write');
+    }
 
     foreach (['settings.profile.edit', 'settings.profile.update', 'settings.password.edit', 'settings.password.update', 'settings.two-factor.show'] as $settingsRouteName) {
         $route = $routes->getByName($settingsRouteName);
