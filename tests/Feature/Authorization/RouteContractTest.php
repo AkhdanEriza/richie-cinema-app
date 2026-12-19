@@ -74,6 +74,16 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'admin.cinemas.update' => ['method' => 'PUT', 'uri' => 'admin/cinemas/{cinema}'],
         'admin.cinemas.disable' => ['method' => 'POST', 'uri' => 'admin/cinemas/{cinema}/disable'],
         'admin.cinemas.enable' => ['method' => 'POST', 'uri' => 'admin/cinemas/{cinema}/enable'],
+        'admin.studios.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/studios'],
+        'admin.studios.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/studios/create'],
+        'admin.studios.store' => ['method' => 'POST', 'uri' => 'admin/studios'],
+        'admin.studios.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/studios/{studio}/edit'],
+        'admin.studios.update' => ['method' => 'PUT', 'uri' => 'admin/studios/{studio}'],
+        'admin.studios.destroy' => ['method' => 'DELETE', 'uri' => 'admin/studios/{studio}'],
+        'admin.studios.layout.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/studios/{studio}/layout'],
+        'admin.studios.layout.update' => ['method' => 'PUT', 'uri' => 'admin/studios/{studio}/layout'],
+        'admin.pricing-rules.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/pricing-rules'],
+        'admin.pricing-rules.update' => ['method' => 'PUT', 'uri' => 'admin/pricing-rules'],
         'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
         'csp.report' => ['method' => 'POST', 'uri' => 'csp-report'],
     ];
@@ -193,6 +203,14 @@ it('enforces contracted middleware stacks on account and admin routes', function
             ->toContain('throttle:admin-write');
     }
 
+    $studioDestroy = $routes->getByName('admin.studios.destroy');
+    expect($studioDestroy)->not->toBeNull();
+    assert($studioDestroy instanceof RoutingRoute);
+    expect($studioDestroy->gatherMiddleware())
+        ->toContain('role:cinema_admin,super_admin')
+        ->toContain('password.confirm')
+        ->toContain('throttle:admin-write');
+
     foreach (['settings.profile.edit', 'settings.profile.update', 'settings.password.edit', 'settings.password.update', 'settings.two-factor.show'] as $settingsRouteName) {
         $route = $routes->getByName($settingsRouteName);
         expect($route)->not->toBeNull();
@@ -214,7 +232,7 @@ it('enforces contracted middleware stacks on account and admin routes', function
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {
-    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug'];
+    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio'];
 
     /** @var list<RoutingRoute> $routes */
     $routes = iterator_to_array(Route::getRoutes()->getIterator());

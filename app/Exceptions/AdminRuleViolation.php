@@ -21,6 +21,55 @@ final class AdminRuleViolation extends RuntimeException
         return new self(self::translate('messages.admin.cinema_has_active_bookings', $count));
     }
 
+    public static function studioHasShowtimes(int $count): self
+    {
+        return new self(self::translate('messages.admin.studio_has_showtimes', $count));
+    }
+
+    public static function studioTypeLockedByShowtimes(int $count): self
+    {
+        return new self(self::translate('messages.admin.studio_type_locked_by_showtimes', $count));
+    }
+
+    public static function studioGridTooSmallForSeats(int $maxRow, int $maxCol): self
+    {
+        $message = __('messages.admin.studio_grid_too_small_for_seats', [
+            'row' => $maxRow,
+            'col' => $maxCol,
+        ]);
+
+        return new self(is_string($message) ? $message : 'messages.admin.studio_grid_too_small_for_seats');
+    }
+
+    public static function studioHasUpcomingShowtimes(int $count): self
+    {
+        return new self(self::translate('messages.admin.studio_has_upcoming_showtimes', $count));
+    }
+
+    /**
+     * @param  list<string>  $labels
+     */
+    public static function seatsReferencedByBookings(array $labels): self
+    {
+        $message = __('messages.admin.seats_referenced_by_bookings', [
+            'seats' => implode(', ', $labels),
+        ]);
+
+        return new self(is_string($message) ? $message : 'messages.admin.seats_referenced_by_bookings');
+    }
+
+    /**
+     * @param  list<string>  $labels
+     */
+    public static function seatsHaveActiveClaims(array $labels): self
+    {
+        $message = __('messages.admin.seats_have_active_claims', [
+            'seats' => implode(', ', $labels),
+        ]);
+
+        return new self(is_string($message) ? $message : 'messages.admin.seats_have_active_claims');
+    }
+
     public function render(Request $request): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {

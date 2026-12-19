@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\CinemaController;
 use App\Http\Controllers\Admin\FilmController;
+use App\Http\Controllers\Admin\PricingRuleController;
 use App\Http\Controllers\Admin\StaffTwoFactorController;
+use App\Http\Controllers\Admin\StudioController;
+use App\Http\Controllers\Admin\StudioLayoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
@@ -25,6 +28,46 @@ Route::prefix('admin')
         Route::put('cinemas/{cinema}', [CinemaController::class, 'update'])
             ->middleware('throttle:admin-write')
             ->name('admin.cinemas.update');
+
+        Route::get('studios', [StudioController::class, 'index'])
+            ->middleware('throttle:global')
+            ->name('admin.studios.index');
+
+        Route::get('studios/create', [StudioController::class, 'create'])
+            ->middleware('throttle:global')
+            ->name('admin.studios.create');
+
+        Route::post('studios', [StudioController::class, 'store'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.studios.store');
+
+        Route::get('studios/{studio}/edit', [StudioController::class, 'edit'])
+            ->middleware('throttle:global')
+            ->name('admin.studios.edit');
+
+        Route::put('studios/{studio}', [StudioController::class, 'update'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.studios.update');
+
+        Route::delete('studios/{studio}', [StudioController::class, 'destroy'])
+            ->middleware(['password.confirm', 'throttle:admin-write'])
+            ->name('admin.studios.destroy');
+
+        Route::get('studios/{studio}/layout', [StudioLayoutController::class, 'edit'])
+            ->middleware('throttle:global')
+            ->name('admin.studios.layout.edit');
+
+        Route::put('studios/{studio}/layout', [StudioLayoutController::class, 'update'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.studios.layout.update');
+
+        Route::get('pricing-rules', [PricingRuleController::class, 'index'])
+            ->middleware('throttle:global')
+            ->name('admin.pricing-rules.index');
+
+        Route::put('pricing-rules', [PricingRuleController::class, 'update'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.pricing-rules.update');
 
         Route::middleware(['role:super_admin'])->group(function (): void {
             Route::get('films/create', [FilmController::class, 'create'])
