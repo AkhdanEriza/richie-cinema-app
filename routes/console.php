@@ -10,6 +10,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('richie:expire-bookings')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('richie:generate-showtimes --days=7')
     ->timezone('Asia/Jakarta')
     ->dailyAt('02:00')
