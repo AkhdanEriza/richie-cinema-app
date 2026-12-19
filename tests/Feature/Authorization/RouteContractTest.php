@@ -84,6 +84,12 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'admin.studios.layout.update' => ['method' => 'PUT', 'uri' => 'admin/studios/{studio}/layout'],
         'admin.pricing-rules.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/pricing-rules'],
         'admin.pricing-rules.update' => ['method' => 'PUT', 'uri' => 'admin/pricing-rules'],
+        'admin.showtimes.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/showtimes'],
+        'admin.showtimes.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/showtimes/create'],
+        'admin.showtimes.store' => ['method' => 'POST', 'uri' => 'admin/showtimes'],
+        'admin.showtimes.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/showtimes/{showtime}/edit'],
+        'admin.showtimes.update' => ['method' => 'PUT', 'uri' => 'admin/showtimes/{showtime}'],
+        'admin.showtimes.destroy' => ['method' => 'DELETE', 'uri' => 'admin/showtimes/{showtime}'],
         'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
         'csp.report' => ['method' => 'POST', 'uri' => 'csp-report'],
     ];
@@ -232,7 +238,7 @@ it('enforces contracted middleware stacks on account and admin routes', function
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {
-    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio'];
+    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime'];
 
     /** @var list<RoutingRoute> $routes */
     $routes = iterator_to_array(Route::getRoutes()->getIterator());

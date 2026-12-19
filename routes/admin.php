@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\CinemaController;
 use App\Http\Controllers\Admin\FilmController;
 use App\Http\Controllers\Admin\PricingRuleController;
+use App\Http\Controllers\Admin\ShowtimeController;
 use App\Http\Controllers\Admin\StaffTwoFactorController;
 use App\Http\Controllers\Admin\StudioController;
 use App\Http\Controllers\Admin\StudioLayoutController;
@@ -68,6 +69,30 @@ Route::prefix('admin')
         Route::put('pricing-rules', [PricingRuleController::class, 'update'])
             ->middleware('throttle:admin-write')
             ->name('admin.pricing-rules.update');
+
+        Route::get('showtimes', [ShowtimeController::class, 'index'])
+            ->middleware('throttle:global')
+            ->name('admin.showtimes.index');
+
+        Route::get('showtimes/create', [ShowtimeController::class, 'create'])
+            ->middleware('throttle:global')
+            ->name('admin.showtimes.create');
+
+        Route::post('showtimes', [ShowtimeController::class, 'store'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.showtimes.store');
+
+        Route::get('showtimes/{showtime}/edit', [ShowtimeController::class, 'edit'])
+            ->middleware('throttle:global')
+            ->name('admin.showtimes.edit');
+
+        Route::put('showtimes/{showtime}', [ShowtimeController::class, 'update'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.showtimes.update');
+
+        Route::delete('showtimes/{showtime}', [ShowtimeController::class, 'destroy'])
+            ->middleware('throttle:admin-write')
+            ->name('admin.showtimes.destroy');
 
         Route::middleware(['role:super_admin'])->group(function (): void {
             Route::get('films/create', [FilmController::class, 'create'])

@@ -59,15 +59,20 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'customer admin reset-2fa forbidden' => ['customer', 'POST', 'admin.staff.reset-2fa', true, 403, null],
     'customer admin studios index forbidden' => ['customer', 'GET', 'admin.studios.index', false, 403, null],
     'customer admin pricing rules forbidden' => ['customer', 'GET', 'admin.pricing-rules.index', false, 403, null],
+    'customer admin showtimes index forbidden' => ['customer', 'GET', 'admin.showtimes.index', false, 403, null],
+    'customer admin showtimes create forbidden' => ['customer', 'GET', 'admin.showtimes.create', false, 403, null],
 
     'validator dashboard ok' => ['validator', 'GET', 'dashboard', false, 200, null],
     'validator admin reset-2fa forbidden' => ['validator', 'POST', 'admin.staff.reset-2fa', true, 403, null],
     'validator admin studios index forbidden' => ['validator', 'GET', 'admin.studios.index', false, 403, null],
     'validator admin pricing rules forbidden' => ['validator', 'GET', 'admin.pricing-rules.index', false, 403, null],
+    'validator admin showtimes index forbidden' => ['validator', 'GET', 'admin.showtimes.index', false, 403, null],
+    'validator admin showtimes create forbidden' => ['validator', 'GET', 'admin.showtimes.create', false, 403, null],
 
     'cinema admin without 2fa dashboard redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'dashboard', false, 302, 'settings.two-factor.show'],
     'cinema admin without 2fa admin reset-2fa redirects to setup' => ['cinema_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
     'cinema admin without 2fa studios index redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'admin.studios.index', false, 302, 'settings.two-factor.show'],
+    'cinema admin without 2fa showtimes index redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'admin.showtimes.index', false, 302, 'settings.two-factor.show'],
     'cinema admin with 2fa admin reset-2fa forbidden (super admin only)' => ['cinema_admin_2fa', 'POST', 'admin.staff.reset-2fa', true, 403, null],
     'cinema admin assigned with 2fa films index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.films.index', false, 200, null],
     'cinema admin assigned with 2fa films create forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.films.create', false, 403, null],
@@ -76,6 +81,8 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'cinema admin assigned with 2fa studios index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.studios.index', false, 200, null],
     'cinema admin assigned with 2fa studios create ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.studios.create', false, 200, null],
     'cinema admin assigned with 2fa pricing rules index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.pricing-rules.index', false, 200, null],
+    'cinema admin assigned with 2fa showtimes index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.showtimes.index', false, 200, null],
+    'cinema admin assigned with 2fa showtimes create ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.showtimes.create', false, 200, null],
 
     'super admin without 2fa admin reset-2fa redirects to setup' => ['super_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
     'super admin with 2fa without confirm redirects to password confirm' => ['super_admin_2fa', 'POST', 'admin.staff.reset-2fa', false, 302, 'password.confirm'],
@@ -87,6 +94,8 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'super admin with 2fa studios index ok' => ['super_admin_2fa', 'GET', 'admin.studios.index', false, 200, null],
     'super admin with 2fa studios create ok' => ['super_admin_2fa', 'GET', 'admin.studios.create', false, 200, null],
     'super admin with 2fa pricing rules index ok' => ['super_admin_2fa', 'GET', 'admin.pricing-rules.index', false, 200, null],
+    'super admin with 2fa showtimes index ok' => ['super_admin_2fa', 'GET', 'admin.showtimes.index', false, 200, null],
+    'super admin with 2fa showtimes create ok' => ['super_admin_2fa', 'GET', 'admin.showtimes.create', false, 200, null],
 ])->group('T-AZ-17', 'T-AZ-01', 'T-AZ-02', 'T-AZ-06', 'T-AZ-12', 'T-AZ-25', 'T-AZ-26');
 
 it('records security.access_denied audit log when customer or validator accesses admin routes', function (UserRole $role): void {
