@@ -12,6 +12,7 @@ return [
     'seats' => [
         'taken' => 'Kursi :seats baru saja diambil orang lain. Pilih kursi lain, ya.',
         'max_exceeded' => 'Maksimal :max kursi per pesanan.',
+        'invalid_or_disabled' => 'Kursi :seats tidak tersedia pada studio ini.',
     ],
     'admin' => [
         'film_has_upcoming_showtimes' => 'Film ini belum bisa dihapus karena masih punya :count jadwal mendatang.',
@@ -56,5 +57,9 @@ return [
         'closed' => 'Pemesanan ditutup (:minutes menit sebelum film dimulai).',
         'expired' => 'Waktu pembayaran habis. Kursi kamu sudah dilepas lagi.',
         'cannot_cancel_paid' => 'Pesanan yang sudah dibayar tidak bisa dibatalkan.',
+        'existing_pending' => 'Kamu sudah punya pesanan menunggu pembayaran untuk jadwal ini.',
+        'pending_limit_reached' => 'Kamu sudah mencapai batas maksimal :max pesanan menunggu pembayaran. Selesaikan atau batalkan pesanan yang ada di halaman Pesanan Saya dulu, ya.',
+        'cancelled' => 'Pesanan sudah dibatalkan dan kursi sudah dilepas.',
+        'already_expired' => 'Pesanan ini sudah kedaluwarsa.',
     ],
 ];

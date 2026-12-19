@@ -47,3 +47,45 @@ export interface ShowtimeSeatMapStudio {
 export interface PendingBookingRef {
     ulid: string;
 }
+
+export type BookingStatus =
+    | 'pending_payment'
+    | 'paid'
+    | 'expired'
+    | 'cancelled';
+
+export interface CustomerBooking {
+    ulid: string;
+    code: string;
+    status: BookingStatus;
+    seat_count: number;
+    unit_price: number;
+    total_amount: number;
+    expires_at: string;
+    paid_at: string | null;
+    cancelled_at: string | null;
+    expired_at: string | null;
+    seats: string[];
+    showtime: {
+        ulid: string;
+        starts_at: string;
+        ends_at: string;
+        is_bookable: boolean;
+        film: {
+            slug: string;
+            title: string;
+            age_rating: AgeRating;
+            duration_minutes: number;
+            poster_url: string | null;
+        };
+        cinema: {
+            slug: string;
+            name: string;
+            city: string;
+        };
+        studio: {
+            name: string;
+            type: StudioType;
+        };
+    };
+}

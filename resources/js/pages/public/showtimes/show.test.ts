@@ -12,6 +12,22 @@ type ReloadOptions = {
 };
 
 const reloadMock = vi.fn<(options: ReloadOptions) => void>();
+const submitMock = vi.fn();
+const transformMock = vi.fn((cb: () => unknown) => {
+    lastTransformResult = cb();
+
+    return formState;
+});
+let lastTransformResult: unknown = null;
+
+const formState = reactive({
+    seats: [] as string[],
+    processing: false,
+    errors: {} as Record<string, string>,
+    transform: transformMock,
+    submit: submitMock,
+});
+
 const pageState = reactive({
     props: {
         auth: {
@@ -39,9 +55,21 @@ vi.mock('@inertiajs/vue3', () => ({
             '<a :href="typeof href === \'string\' ? href : href?.url"><slot /></a>',
     },
     usePage: () => pageState,
+    useForm: () => formState,
     router: {
         reload: (options: ReloadOptions) => reloadMock(options),
     },
+}));
+
+vi.mock('@/routes/bookings', () => ({
+    store: (showtimeUlid: string) => ({
+        url: `/showtimes/${showtimeUlid}/bookings`,
+        method: 'post',
+    }),
+    show: (bookingUlid: string) => ({
+        url: `/bookings/${bookingUlid}`,
+        method: 'get',
+    }),
 }));
 
 vi.mock('@/routes', () => ({
@@ -113,6 +141,11 @@ describe('public/showtimes/show', () => {
     beforeEach(() => {
         vi.useFakeTimers();
         reloadMock.mockReset();
+        submitMock.mockReset();
+        transformMock.mockClear();
+        lastTransformResult = null;
+        formState.processing = false;
+        formState.errors = {};
         pageState.props.auth.user = null;
         pageState.props.flash.conflicts = [];
     });
@@ -186,6 +219,77 @@ describe('public/showtimes/show', () => {
 
         vi.advanceTimersByTime(30_000);
         expect(reloadMock).not.toHaveBeenCalled();
+
+        wrapper.unmount();
+    });
+
+    it('submits selected seat labels to bookings.store for verified customers', async () => {
+        pageState.props.auth.user = {
+            name: 'Budi',
+            role: 'customer',
+            email_verified: true,
+            two_factor_enabled: false,
+        };
+
+        const wrapper = mount(ShowtimeSeatMapPage, {
+            props: makeProps(),
+        });
+
+        await wrapper.find('button[data-seat-label="A1"]').trigger('click');
+        await wrapper.find('button[data-seat-label="A2"]').trigger('click');
+
+        const submitButton = wrapper
+            .findAll('button')
+            .find((node) => node.text().trim() === 'Lanjut');
+        expect(submitButton).toBeDefined();
+
+        await submitButton?.trigger('click');
+
+        expect(transformMock).toHaveBeenCalledTimes(1);
+        expect(lastTransformResult).toEqual({ seats: ['A1', 'A2'] });
+        expect(submitMock).toHaveBeenCalledWith(
+            {
+                url: '/showtimes/01JF1234567890ABCDEFGHJKMN/bookings',
+                method: 'post',
+            },
+            { preserveScroll: true },
+        );
+
+        wrapper.unmount();
+    });
+
+    it('links verified customers with an existing pending booking to bookings.show', () => {
+        pageState.props.auth.user = {
+            name: 'Budi',
+            role: 'customer',
+            email_verified: true,
+            two_factor_enabled: false,
+        };
+
+        const wrapper = mount(ShowtimeSeatMapPage, {
+            props: makeProps({
+                pending_booking: { ulid: '01JFPENDINGBOOKING00000001' },
+            }),
+        });
+
+        const bookingLink = wrapper
+            .findAll('a')
+            .find((node) => node.text().includes('Lanjut ke Pesanan'));
+        expect(bookingLink?.attributes('href')).toBe(
+            '/bookings/01JFPENDINGBOOKING00000001',
+        );
+
+        wrapper.unmount();
+    });
+
+    it('clears conflicting seats and displays conflict alert from flash props', () => {
+        pageState.props.flash.conflicts = ['A2'];
+
+        const wrapper = mount(ShowtimeSeatMapPage, {
+            props: makeProps(),
+        });
+
+        expect(wrapper.text()).toContain('Kursi A2 baru saja diambil');
 
         wrapper.unmount();
     });
