@@ -22,6 +22,7 @@ import {
 import { home } from '@/routes';
 import { show as cinemaShow } from '@/routes/cinemas';
 import { index as filmsIndex, show as filmShow } from '@/routes/films';
+import { show as showtimeShow } from '@/routes/showtimes';
 import type {
     CinemaOption,
     FilmDetailItem,
@@ -394,6 +395,7 @@ function jumpToNearestDate(): void {
                             v-for="showtime in group.items"
                             :key="showtime.ulid"
                             :showtime="showtime"
+                            :href="showtimeShow(showtime.ulid).url"
                         />
                     </div>
                 </article>

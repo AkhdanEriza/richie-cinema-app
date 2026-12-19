@@ -24,6 +24,7 @@ it('protects every registered route with auth unless explicitly whitelisted as p
         'films.show',
         'cinemas.index',
         'cinemas.show',
+        'showtimes.show',
         'login',
         'login.store',
         'register',

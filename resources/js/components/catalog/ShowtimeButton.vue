@@ -148,9 +148,8 @@ const accessibleLabel = computed(() => {
             >
                 Kursi penuh
             </p>
-            <!-- TODO(C1): hubungkan ke route showtimes.show lewat Wayfinder -->
             <p v-else class="text-xs font-medium text-[var(--neutral-text)]">
-                Pilih kursi segera hadir
+                Jadwal tidak tersedia
             </p>
         </div>
     </button>

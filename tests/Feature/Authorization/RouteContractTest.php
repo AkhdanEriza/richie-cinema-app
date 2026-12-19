@@ -29,6 +29,7 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'films.show' => ['method' => 'GET|HEAD', 'uri' => 'films/{film:slug}'],
         'cinemas.index' => ['method' => 'GET|HEAD', 'uri' => 'cinemas'],
         'cinemas.show' => ['method' => 'GET|HEAD', 'uri' => 'cinemas/{cinema:slug}'],
+        'showtimes.show' => ['method' => 'GET|HEAD', 'uri' => 'showtimes/{showtime:ulid}'],
         'dashboard' => ['method' => 'GET|HEAD', 'uri' => 'dashboard'],
         'login' => ['method' => 'GET|HEAD', 'uri' => 'login'],
         'login.store' => ['method' => 'POST', 'uri' => 'login'],
@@ -263,7 +264,7 @@ it('enforces contracted middleware stacks on account and admin routes', function
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {
-    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime'];
+    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime', 'showtime:ulid'];
 
     /** @var list<RoutingRoute> $routes */
     $routes = iterator_to_array(Route::getRoutes()->getIterator());
