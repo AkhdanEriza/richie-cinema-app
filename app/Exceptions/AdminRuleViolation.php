@@ -80,6 +80,27 @@ final class AdminRuleViolation extends RuntimeException
         return new self(self::translate('messages.admin.showtime_has_active_bookings_for_delete', $count));
     }
 
+    public static function cannotModifyOwnAccount(): self
+    {
+        $message = __('messages.admin.cannot_modify_own_account');
+
+        return new self(is_string($message) ? $message : 'messages.admin.cannot_modify_own_account');
+    }
+
+    public static function cannotLockOrDemoteLastSuperAdmin(): self
+    {
+        $message = __('messages.admin.cannot_lock_or_demote_last_super_admin');
+
+        return new self(is_string($message) ? $message : 'messages.admin.cannot_lock_or_demote_last_super_admin');
+    }
+
+    public static function staffInvitationNotResendable(): self
+    {
+        $message = __('messages.admin.staff_invitation_not_resendable');
+
+        return new self(is_string($message) ? $message : 'messages.admin.staff_invitation_not_resendable');
+    }
+
     public function render(Request $request): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {

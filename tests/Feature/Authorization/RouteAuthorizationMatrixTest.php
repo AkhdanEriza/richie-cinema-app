@@ -51,6 +51,11 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'guest dashboard redirects to login' => ['guest', 'GET', 'dashboard', false, 302, 'login'],
     'guest profile redirects to login' => ['guest', 'GET', 'settings.profile.edit', false, 302, 'login'],
     'guest admin reset-2fa redirects to login' => ['guest', 'POST', 'admin.staff.reset-2fa', false, 302, 'login'],
+    'guest admin dashboard redirects to login' => ['guest', 'GET', 'admin.dashboard', false, 302, 'login'],
+    'guest admin staff index redirects to login' => ['guest', 'GET', 'admin.staff.index', false, 302, 'login'],
+    'guest admin customers index redirects to login' => ['guest', 'GET', 'admin.customers.index', false, 302, 'login'],
+    'guest admin audit logs redirects to login' => ['guest', 'GET', 'admin.audit-logs.index', false, 302, 'login'],
+    'guest admin config redirects to login' => ['guest', 'GET', 'admin.config.show', false, 302, 'login'],
 
     'unverified customer dashboard redirects to verification notice' => ['unverified_customer', 'GET', 'dashboard', false, 302, 'verification.notice'],
     'customer dashboard ok' => ['customer', 'GET', 'dashboard', false, 200, null],
@@ -61,6 +66,11 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'customer admin pricing rules forbidden' => ['customer', 'GET', 'admin.pricing-rules.index', false, 403, null],
     'customer admin showtimes index forbidden' => ['customer', 'GET', 'admin.showtimes.index', false, 403, null],
     'customer admin showtimes create forbidden' => ['customer', 'GET', 'admin.showtimes.create', false, 403, null],
+    'customer admin dashboard forbidden' => ['customer', 'GET', 'admin.dashboard', false, 403, null],
+    'customer admin staff index forbidden' => ['customer', 'GET', 'admin.staff.index', false, 403, null],
+    'customer admin customers index forbidden' => ['customer', 'GET', 'admin.customers.index', false, 403, null],
+    'customer admin audit logs forbidden' => ['customer', 'GET', 'admin.audit-logs.index', false, 403, null],
+    'customer admin config forbidden' => ['customer', 'GET', 'admin.config.show', false, 403, null],
 
     'validator dashboard ok' => ['validator', 'GET', 'dashboard', false, 200, null],
     'validator admin reset-2fa forbidden' => ['validator', 'POST', 'admin.staff.reset-2fa', true, 403, null],
@@ -68,11 +78,18 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'validator admin pricing rules forbidden' => ['validator', 'GET', 'admin.pricing-rules.index', false, 403, null],
     'validator admin showtimes index forbidden' => ['validator', 'GET', 'admin.showtimes.index', false, 403, null],
     'validator admin showtimes create forbidden' => ['validator', 'GET', 'admin.showtimes.create', false, 403, null],
+    'validator admin dashboard forbidden' => ['validator', 'GET', 'admin.dashboard', false, 403, null],
+    'validator admin staff index forbidden' => ['validator', 'GET', 'admin.staff.index', false, 403, null],
+    'validator admin customers index forbidden' => ['validator', 'GET', 'admin.customers.index', false, 403, null],
+    'validator admin audit logs forbidden' => ['validator', 'GET', 'admin.audit-logs.index', false, 403, null],
+    'validator admin config forbidden' => ['validator', 'GET', 'admin.config.show', false, 403, null],
 
     'cinema admin without 2fa dashboard redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'dashboard', false, 302, 'settings.two-factor.show'],
     'cinema admin without 2fa admin reset-2fa redirects to setup' => ['cinema_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
     'cinema admin without 2fa studios index redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'admin.studios.index', false, 302, 'settings.two-factor.show'],
     'cinema admin without 2fa showtimes index redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'admin.showtimes.index', false, 302, 'settings.two-factor.show'],
+    'cinema admin without 2fa admin dashboard redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'admin.dashboard', false, 302, 'settings.two-factor.show'],
+    'cinema admin without 2fa audit logs redirects to setup' => ['cinema_admin_no_2fa', 'GET', 'admin.audit-logs.index', false, 302, 'settings.two-factor.show'],
     'cinema admin with 2fa admin reset-2fa forbidden (super admin only)' => ['cinema_admin_2fa', 'POST', 'admin.staff.reset-2fa', true, 403, null],
     'cinema admin assigned with 2fa films index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.films.index', false, 200, null],
     'cinema admin assigned with 2fa films create forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.films.create', false, 403, null],
@@ -83,6 +100,11 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'cinema admin assigned with 2fa pricing rules index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.pricing-rules.index', false, 200, null],
     'cinema admin assigned with 2fa showtimes index ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.showtimes.index', false, 200, null],
     'cinema admin assigned with 2fa showtimes create ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.showtimes.create', false, 200, null],
+    'cinema admin assigned with 2fa dashboard ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.dashboard', false, 200, null],
+    'cinema admin assigned with 2fa audit logs ok' => ['cinema_admin_assigned_2fa', 'GET', 'admin.audit-logs.index', false, 200, null],
+    'cinema admin assigned with 2fa staff index forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.staff.index', false, 403, null],
+    'cinema admin assigned with 2fa customers index forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.customers.index', false, 403, null],
+    'cinema admin assigned with 2fa config forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'admin.config.show', false, 403, null],
 
     'super admin without 2fa admin reset-2fa redirects to setup' => ['super_admin_no_2fa', 'POST', 'admin.staff.reset-2fa', true, 302, 'settings.two-factor.show'],
     'super admin with 2fa without confirm redirects to password confirm' => ['super_admin_2fa', 'POST', 'admin.staff.reset-2fa', false, 302, 'password.confirm'],
@@ -96,7 +118,17 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
     'super admin with 2fa pricing rules index ok' => ['super_admin_2fa', 'GET', 'admin.pricing-rules.index', false, 200, null],
     'super admin with 2fa showtimes index ok' => ['super_admin_2fa', 'GET', 'admin.showtimes.index', false, 200, null],
     'super admin with 2fa showtimes create ok' => ['super_admin_2fa', 'GET', 'admin.showtimes.create', false, 200, null],
-])->group('T-AZ-17', 'T-AZ-01', 'T-AZ-02', 'T-AZ-06', 'T-AZ-12', 'T-AZ-25', 'T-AZ-26');
+    'super admin without 2fa dashboard redirects to setup' => ['super_admin_no_2fa', 'GET', 'admin.dashboard', false, 302, 'settings.two-factor.show'],
+    'super admin without 2fa staff index redirects to setup' => ['super_admin_no_2fa', 'GET', 'admin.staff.index', false, 302, 'settings.two-factor.show'],
+    'super admin without 2fa customers index redirects to setup' => ['super_admin_no_2fa', 'GET', 'admin.customers.index', false, 302, 'settings.two-factor.show'],
+    'super admin without 2fa audit logs redirects to setup' => ['super_admin_no_2fa', 'GET', 'admin.audit-logs.index', false, 302, 'settings.two-factor.show'],
+    'super admin without 2fa config redirects to setup' => ['super_admin_no_2fa', 'GET', 'admin.config.show', false, 302, 'settings.two-factor.show'],
+    'super admin with 2fa dashboard ok' => ['super_admin_2fa', 'GET', 'admin.dashboard', false, 200, null],
+    'super admin with 2fa staff index ok' => ['super_admin_2fa', 'GET', 'admin.staff.index', false, 200, null],
+    'super admin with 2fa customers index ok' => ['super_admin_2fa', 'GET', 'admin.customers.index', false, 200, null],
+    'super admin with 2fa audit logs ok' => ['super_admin_2fa', 'GET', 'admin.audit-logs.index', false, 200, null],
+    'super admin with 2fa config ok' => ['super_admin_2fa', 'GET', 'admin.config.show', false, 200, null],
+])->group('T-AZ-17', 'T-AZ-01', 'T-AZ-02', 'T-AZ-06', 'T-AZ-12', 'T-AZ-25', 'T-AZ-26', 'T-AD-18', 'T-AD-31');
 
 it('records security.access_denied audit log when customer or validator accesses admin routes', function (UserRole $role): void {
     $actor = User::factory()->withRole($role)->create();

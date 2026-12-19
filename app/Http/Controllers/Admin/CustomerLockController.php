@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin;
+
+use App\Actions\Admin\LockUserAccount;
+use App\Actions\Admin\UnlockUserAccount;
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AccountLockRequest;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+
+final class CustomerLockController extends Controller
+{
+    public function lock(
+        AccountLockRequest $request,
+        string $user,
+        LockUserAccount $lockUserAccount,
+    ): RedirectResponse {
+        $target = $this->findCustomerOrFail($user);
+        Gate::authorize('lock', $target);
+
+        $actor = $request->user();
+        assert($actor instanceof User);
+
+        /** @var array{reason: string} $validated */
+        $validated = $request->validated();
+
+        $lockUserAccount->handle($actor, $target, $validated['reason'], $request);
+
+        return to_route('admin.customers.show', ['user' => $target->ulid])
+            ->with('flash.success', __('messages.admin.customer_locked'));
+    }
+
+    public function unlock(
+        AccountLockRequest $request,
+        string $user,
+        UnlockUserAccount $unlockUserAccount,
+    ): RedirectResponse {
+        $target = $this->findCustomerOrFail($user);
+        Gate::authorize('lock', $target);
+
+        $actor = $request->user();
+        assert($actor instanceof User);
+
+        /** @var array{reason: string} $validated */
+        $validated = $request->validated();
+
+        $unlockUserAccount->handle($actor, $target, $validated['reason'], $request);
+
+        return to_route('admin.customers.show', ['user' => $target->ulid])
+            ->with('flash.success', __('messages.admin.customer_unlocked'));
+    }
+
+    private function findCustomerOrFail(string $ulid): User
+    {
+        if (! Str::isUlid($ulid)) {
+            abort(404);
+        }
+
+        return User::query()
+            ->where('ulid', $ulid)
+            ->where('role', UserRole::Customer->value)
+            ->firstOrFail();
+    }
+}
