@@ -70,6 +70,16 @@ final class AdminRuleViolation extends RuntimeException
         return new self(is_string($message) ? $message : 'messages.admin.seats_have_active_claims');
     }
 
+    public static function showtimeHasActiveBookingsForScheduleChange(int $count): self
+    {
+        return new self(self::translate('messages.admin.showtime_has_active_bookings_for_change', $count));
+    }
+
+    public static function showtimeHasActiveBookingsForDelete(int $count): self
+    {
+        return new self(self::translate('messages.admin.showtime_has_active_bookings_for_delete', $count));
+    }
+
     public function render(Request $request): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {

@@ -6,6 +6,9 @@ namespace App\Exceptions;
 
 use App\Enums\DayType;
 use App\Enums\StudioType;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use RuntimeException;
 
 final class PricingRuleNotFoundException extends RuntimeException
@@ -18,5 +21,21 @@ final class PricingRuleNotFoundException extends RuntimeException
             $studioType->value,
             $dayType->value,
         ));
+    }
+
+    public function render(Request $request): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $this->getMessage(),
+                'errors' => [
+                    'price_per_seat' => [$this->getMessage()],
+                ],
+            ], 422);
+        }
+
+        return back()->withErrors([
+            'price_per_seat' => $this->getMessage(),
+        ])->withInput();
     }
 }
