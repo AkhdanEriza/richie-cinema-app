@@ -6,6 +6,7 @@ use App\Http\Controllers\Catalog\CinemaController;
 use App\Http\Controllers\Catalog\FilmController;
 use App\Http\Controllers\Catalog\HomeController;
 use App\Http\Controllers\Catalog\ShowtimeController;
+use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\System\CspReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,20 @@ Route::get('/cinemas/{cinema:slug}', [CinemaController::class, 'show'])
 Route::get('/showtimes/{showtime:ulid}', [ShowtimeController::class, 'show'])
     ->middleware('throttle:seat-polling')
     ->name('showtimes.show');
+
+Route::middleware(['auth', 'account.not-locked', 'session.policy'])->group(function (): void {
+    Route::post('/showtimes/{showtime:ulid}/bookings', [BookingController::class, 'store'])
+        ->middleware(['verified', 'throttle:hold-seats'])
+        ->name('bookings.store');
+
+    Route::get('/bookings/{booking:ulid}', [BookingController::class, 'show'])
+        ->middleware(['no-store', 'throttle:global'])
+        ->name('bookings.show');
+
+    Route::post('/bookings/{booking:ulid}/cancel', [BookingController::class, 'cancel'])
+        ->middleware(['verified', 'throttle:global'])
+        ->name('bookings.cancel');
+});
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy', 'verified', 'two-factor.required', 'no-store', 'throttle:global'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     AlertTriangle,
     Building2,
@@ -10,16 +10,21 @@ import {
     RefreshCw,
 } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, watch } from 'vue';
+import FlashMessages from '@/components/admin/FlashMessages.vue';
 import SeatLegend from '@/components/booking/SeatLegend.vue';
 import SeatMap from '@/components/booking/SeatMap.vue';
 import SeatSummary from '@/components/booking/SeatSummary.vue';
 import DateTimeWib from '@/components/DateTimeWib.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import MoneyText from '@/components/MoneyText.vue';
+import { formatAgeRating, formatStudioType } from '@/composables/useFormatters';
 import { usePolling } from '@/composables/usePolling';
 import { useSeatSelection } from '@/composables/useSeatSelection';
-import { formatAgeRating, formatStudioType } from '@/composables/useFormatters';
 import { home, login } from '@/routes';
+import {
+    show as bookingsShow,
+    store as bookingsStore,
+} from '@/routes/bookings';
 import { show as cinemaShow } from '@/routes/cinemas';
 import { index as filmsIndex, show as filmShow } from '@/routes/films';
 import { notice as verificationNotice } from '@/routes/verification';
@@ -58,6 +63,10 @@ const selection = useSeatSelection(
     () => props.max_seats,
     () => props.seats,
 );
+
+const holdForm = useForm({
+    seats: [] as string[],
+});
 
 const polling = usePolling({
     only: ['seats'],
@@ -145,11 +154,10 @@ const ctaConfig = computed<{
     }
 
     if (props.pending_booking !== null) {
-        // TODO(C2/C4): hubungkan ke route bookings.show lewat Wayfinder.
         return {
-            label: 'Lanjut ke Pesanan (Segera Hadir)',
-            href: null,
-            disabled: true,
+            label: 'Lanjut ke Pesanan',
+            href: bookingsShow(props.pending_booking.ulid),
+            disabled: false,
             hint: 'Kamu sudah punya pesanan menunggu pembayaran untuk jadwal ini.',
         };
     }
@@ -163,14 +171,31 @@ const ctaConfig = computed<{
         };
     }
 
-    // TODO(C2): kirim POST bookings.store lewat Wayfinder.
     return {
-        label: 'Lanjut (Segera Hadir)',
+        label: 'Lanjut',
         href: null,
-        disabled: true,
-        hint: 'Penguncian kursi akan aktif pada tahap pemesanan berikutnya.',
+        disabled: false,
+        hint: 'Kursi dikunci saat kamu menekan Lanjut.',
     };
 });
+
+function submitHoldSeats(): void {
+    if (
+        ctaConfig.value.disabled ||
+        ctaConfig.value.href !== null ||
+        holdForm.processing
+    ) {
+        return;
+    }
+
+    holdForm
+        .transform(() => ({
+            seats: [...selection.selected.value],
+        }))
+        .submit(bookingsStore(props.showtime.ulid), {
+            preserveScroll: true,
+        });
+}
 
 function handleModelUpdate(nextLabels: string[]): void {
     const previous = new Set(selection.selected.value);
@@ -335,6 +360,13 @@ function handleModelUpdate(nextLabels: string[]): void {
             </p>
         </div>
 
+        <FlashMessages
+            v-if="
+                selection.conflictHighlights.value.length === 0 &&
+                !holdForm.errors.seats
+            "
+        />
+
         <div
             v-if="selection.conflictHighlights.value.length > 0"
             role="alert"
@@ -345,6 +377,15 @@ function handleModelUpdate(nextLabels: string[]): void {
                 Kursi {{ selection.conflictHighlights.value.join(', ') }} baru
                 saja diambil orang lain. Pilih kursi lain, ya.
             </p>
+        </div>
+
+        <div
+            v-else-if="holdForm.errors.seats"
+            role="alert"
+            class="flex items-start gap-3 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-text)]"
+        >
+            <AlertTriangle class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p>{{ holdForm.errors.seats }}</p>
         </div>
 
         <div
@@ -451,6 +492,8 @@ function handleModelUpdate(nextLabels: string[]): void {
                 :submit-href="ctaConfig.href"
                 :submit-disabled="ctaConfig.disabled"
                 :submit-hint="ctaConfig.hint"
+                :processing="holdForm.processing"
+                @submit="submitHoldSeats"
                 @remove-seat="selection.remove"
                 @clear-all="selection.clear"
             />

@@ -30,6 +30,9 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'cinemas.index' => ['method' => 'GET|HEAD', 'uri' => 'cinemas'],
         'cinemas.show' => ['method' => 'GET|HEAD', 'uri' => 'cinemas/{cinema:slug}'],
         'showtimes.show' => ['method' => 'GET|HEAD', 'uri' => 'showtimes/{showtime:ulid}'],
+        'bookings.store' => ['method' => 'POST', 'uri' => 'showtimes/{showtime:ulid}/bookings'],
+        'bookings.show' => ['method' => 'GET|HEAD', 'uri' => 'bookings/{booking:ulid}'],
+        'bookings.cancel' => ['method' => 'POST', 'uri' => 'bookings/{booking:ulid}/cancel'],
         'dashboard' => ['method' => 'GET|HEAD', 'uri' => 'dashboard'],
         'login' => ['method' => 'GET|HEAD', 'uri' => 'login'],
         'login.store' => ['method' => 'POST', 'uri' => 'login'],
@@ -261,10 +264,36 @@ it('enforces contracted middleware stacks on account and admin routes', function
 
     expect($passwordEdit->gatherMiddleware())->toContain('password.confirm')
         ->and($passwordUpdate->gatherMiddleware())->toContain('password.confirm');
+
+    $bookingsStore = $routes->getByName('bookings.store');
+    $bookingsShow = $routes->getByName('bookings.show');
+    $bookingsCancel = $routes->getByName('bookings.cancel');
+    assert($bookingsStore instanceof RoutingRoute && $bookingsShow instanceof RoutingRoute && $bookingsCancel instanceof RoutingRoute);
+
+    expect($bookingsStore->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('verified')
+        ->toContain('throttle:hold-seats');
+
+    expect($bookingsShow->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
+
+    expect($bookingsCancel->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('verified')
+        ->toContain('throttle:global');
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {
-    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime', 'showtime:ulid'];
+    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime', 'showtime:ulid', 'booking', 'booking:ulid'];
 
     /** @var list<RoutingRoute> $routes */
     $routes = iterator_to_array(Route::getRoutes()->getIterator());
