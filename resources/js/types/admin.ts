@@ -118,3 +118,91 @@ export interface AdminPricingRuleCell {
     day_type: DayType;
     price: number | null;
 }
+
+export interface AdminShowtimeFilmOption {
+    slug: string;
+    title: string;
+    duration_minutes: number;
+    release_date: string;
+    is_deleted: boolean;
+}
+
+export interface AdminShowtimeStudioOption {
+    ulid: string;
+    name: string;
+    type: StudioType;
+    cinema: AdminCinemaOption;
+}
+
+export interface AdminShowtimePricingRuleOption {
+    cinema_slug: string;
+    studio_type: StudioType;
+    day_type: DayType;
+    price: number;
+}
+
+export interface AdminShowtimePreviewItem {
+    ulid: string;
+    film_title: string;
+    starts_at: string;
+    ends_at: string;
+}
+
+export interface AdminShowtimeItem {
+    ulid: string;
+    starts_at: string;
+    ends_at: string;
+    starts_at_wib: string;
+    price_per_seat: number;
+    updated_at: string | null;
+    cinema?: AdminCinemaOption;
+    studio?: {
+        ulid: string;
+        name: string;
+        type: StudioType;
+    };
+    film?: {
+        slug: string;
+        title: string;
+        duration_minutes: number;
+        age_rating: string;
+        is_deleted: boolean;
+    };
+    active_bookings_count?: number;
+}
+
+export interface AdminShowtimeFilters {
+    q: string | null;
+    cinema: string | null;
+    studio: string | null;
+    film: string | null;
+    date: string | null;
+    period: 'all' | 'upcoming' | 'past';
+    sort: 'starts_at' | 'price_per_seat' | 'created_at';
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminShowtimeFilterStudioOption {
+    ulid: string;
+    name: string;
+    type: StudioType;
+    cinema_slug: string;
+    cinema_name: string;
+}
+
+export interface AdminShowtimeFilterFilmOption {
+    slug: string;
+    title: string;
+}
+
+export interface AdminShowtimeFormOptions {
+    films: AdminShowtimeFilmOption[];
+    studios: AdminShowtimeStudioOption[];
+    pricing_rules: AdminShowtimePricingRuleOption[];
+    studio_day_showtimes: AdminShowtimePreviewItem[];
+    cleaning_gap_minutes: number;
+    max_days_ahead: number;
+    price_min: number;
+    price_max: number;
+}

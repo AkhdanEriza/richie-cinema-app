@@ -4,6 +4,7 @@ import {
     Armchair,
     Banknote,
     Building2,
+    CalendarClock,
     Clapperboard,
     Film as FilmIcon,
     LogOut,
@@ -28,6 +29,7 @@ import { home, logout } from '@/routes';
 import { index as adminCinemasIndex } from '@/routes/admin/cinemas';
 import { index as adminFilmsIndex } from '@/routes/admin/films';
 import { index as adminPricingRulesIndex } from '@/routes/admin/pricing-rules';
+import { index as adminShowtimesIndex } from '@/routes/admin/showtimes';
 import { index as adminStudiosIndex } from '@/routes/admin/studios';
 import { edit as settingsProfileEdit } from '@/routes/settings/profile';
 import type { AdminPageContext } from '@/types/admin';
@@ -84,6 +86,12 @@ const masterNavItems = computed(() => [
         href: adminPricingRulesIndex(),
         active: isCurrentOrParentUrl(adminPricingRulesIndex()),
         icon: Banknote,
+    },
+    {
+        label: 'Jadwal',
+        href: adminShowtimesIndex(),
+        active: isCurrentOrParentUrl(adminShowtimesIndex()),
+        icon: CalendarClock,
     },
 ]);
 
