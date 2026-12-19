@@ -1,4 +1,6 @@
-import type { GenreItem, PaginationMeta } from './catalog';
+import type { GenreItem, PaginationMeta, StudioType } from './catalog';
+
+export type DayType = 'weekday' | 'weekend';
 
 export interface AdminPageContext {
     role_label: string;
@@ -66,4 +68,53 @@ export interface AdminCinemaFilters {
     sort: 'name' | 'city';
     direction: 'asc' | 'desc';
     per_page: number;
+}
+
+export interface AdminCinemaOption {
+    slug: string;
+    name: string;
+}
+
+export interface AdminStudioItem {
+    ulid: string;
+    name: string;
+    type: StudioType;
+    grid_rows: number;
+    grid_cols: number;
+    updated_at: string | null;
+    cinema?: AdminCinemaOption;
+    seats_count?: number;
+    enabled_seats_count?: number;
+    showtimes_count?: number;
+    upcoming_showtimes_count?: number;
+}
+
+export interface AdminStudioFilters {
+    q: string | null;
+    cinema: string | null;
+    type: StudioType | null;
+    sort: 'name' | 'type' | 'grid_rows';
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminStudioSeatItem {
+    row_label: string;
+    number: number;
+    grid_row: number;
+    grid_col: number;
+    is_enabled: boolean;
+    has_active_claim: boolean;
+    has_booking_history: boolean;
+}
+
+export interface AdminStudioLayoutDetail extends AdminStudioItem {
+    upcoming_showtimes_count: number;
+    has_upcoming_showtimes: boolean;
+}
+
+export interface AdminPricingRuleCell {
+    studio_type: StudioType;
+    day_type: DayType;
+    price: number | null;
 }
