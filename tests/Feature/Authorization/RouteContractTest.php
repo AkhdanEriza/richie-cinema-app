@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\RequirePasswordConfirmationOnStaffPrivilegeChange;
 use App\Support\RateLimitCatalog;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Artisan;
@@ -60,6 +61,8 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'settings.two-factor.show' => ['method' => 'GET|HEAD', 'uri' => 'settings/two-factor'],
         'invitations.accept.show' => ['method' => 'GET|HEAD', 'uri' => 'invitations/{user:ulid}/accept'],
         'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
+        'admin.dashboard' => ['method' => 'GET|HEAD', 'uri' => 'admin'],
+        'admin.audit-logs.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/audit-logs'],
         'admin.films.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/films'],
         'admin.films.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/films/create'],
         'admin.films.store' => ['method' => 'POST', 'uri' => 'admin/films'],
@@ -90,7 +93,21 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'admin.showtimes.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/showtimes/{showtime}/edit'],
         'admin.showtimes.update' => ['method' => 'PUT', 'uri' => 'admin/showtimes/{showtime}'],
         'admin.showtimes.destroy' => ['method' => 'DELETE', 'uri' => 'admin/showtimes/{showtime}'],
+        'admin.staff.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/staff'],
+        'admin.staff.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/staff/create'],
+        'admin.staff.store' => ['method' => 'POST', 'uri' => 'admin/staff'],
+        'admin.staff.show' => ['method' => 'GET|HEAD', 'uri' => 'admin/staff/{user}'],
+        'admin.staff.edit' => ['method' => 'GET|HEAD', 'uri' => 'admin/staff/{user}/edit'],
+        'admin.staff.update' => ['method' => 'PUT', 'uri' => 'admin/staff/{user}'],
+        'admin.staff.lock' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/lock'],
+        'admin.staff.unlock' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/unlock'],
+        'admin.staff.invitation' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/resend-invitation'],
         'admin.staff.reset-2fa' => ['method' => 'POST', 'uri' => 'admin/staff/{user}/reset-two-factor'],
+        'admin.customers.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/customers'],
+        'admin.customers.show' => ['method' => 'GET|HEAD', 'uri' => 'admin/customers/{user}'],
+        'admin.customers.lock' => ['method' => 'POST', 'uri' => 'admin/customers/{user}/lock'],
+        'admin.customers.unlock' => ['method' => 'POST', 'uri' => 'admin/customers/{user}/unlock'],
+        'admin.config.show' => ['method' => 'GET|HEAD', 'uri' => 'admin/config'],
         'csp.report' => ['method' => 'POST', 'uri' => 'csp-report'],
     ];
 
@@ -199,7 +216,7 @@ it('enforces contracted middleware stacks on account and admin routes', function
         ->toContain('role:super_admin')
         ->toContain('password.confirm');
 
-    foreach (['admin.films.destroy', 'admin.cinemas.disable'] as $confirmRouteName) {
+    foreach (['admin.films.destroy', 'admin.cinemas.disable', 'admin.staff.store', 'admin.staff.lock', 'admin.staff.unlock', 'admin.customers.lock', 'admin.customers.unlock'] as $confirmRouteName) {
         $confirmRoute = $routes->getByName($confirmRouteName);
         expect($confirmRoute)->not->toBeNull();
         assert($confirmRoute instanceof RoutingRoute);
@@ -208,6 +225,14 @@ it('enforces contracted middleware stacks on account and admin routes', function
             ->toContain('password.confirm')
             ->toContain('throttle:admin-write');
     }
+
+    $staffUpdate = $routes->getByName('admin.staff.update');
+    expect($staffUpdate)->not->toBeNull();
+    assert($staffUpdate instanceof RoutingRoute);
+    expect($staffUpdate->gatherMiddleware())
+        ->toContain('role:super_admin')
+        ->toContain(RequirePasswordConfirmationOnStaffPrivilegeChange::class)
+        ->toContain('throttle:admin-write');
 
     $studioDestroy = $routes->getByName('admin.studios.destroy');
     expect($studioDestroy)->not->toBeNull();
