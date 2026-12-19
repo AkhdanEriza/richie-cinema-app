@@ -36,6 +36,11 @@ return [
         'studio_has_upcoming_showtimes' => 'Struktur tata letak tidak bisa diubah karena studio masih punya :count jadwal mendatang. Kamu tetap bisa mengaktifkan atau menonaktifkan kursi.',
         'seats_referenced_by_bookings' => 'Kursi :seats belum bisa dihapus karena sudah pernah dipakai pada riwayat pesanan.',
         'seats_have_active_claims' => 'Kursi :seats belum bisa dinonaktifkan karena masih memiliki klaim aktif.',
+        'showtime_created' => 'Jadwal sudah ditambahkan.',
+        'showtime_updated' => 'Perubahan jadwal sudah disimpan.',
+        'showtime_deleted' => 'Jadwal sudah dihapus.',
+        'showtime_has_active_bookings_for_change' => 'Film, studio, dan waktu mulai tidak bisa diubah karena jadwal ini sudah memiliki :count pesanan aktif. Kamu tetap bisa mengubah harga per kursi.',
+        'showtime_has_active_bookings_for_delete' => 'Jadwal ini belum bisa dihapus karena masih memiliki :count pesanan aktif.',
     ],
     'booking' => [
         'closed' => 'Pemesanan ditutup (:minutes menit sebelum film dimulai).',
