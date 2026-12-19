@@ -100,6 +100,7 @@
 
     --seat-border: #475569;
     --seat-held-border: #b45309;
+    --seat-held-stripe: #fde68a;
     --seat-sold-bg: #94a3b8;
     --seat-sold-icon: #1e293b;
 
@@ -151,7 +152,7 @@
         @apply bg-background text-foreground;
     }
 
-    button:not(:disabled),
+    button:not(:disabled):not([aria-disabled='true']),
     a[href],
     [role='button']:not([aria-disabled='true']),
     summary,
@@ -172,6 +173,22 @@
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+.seat-held-pattern {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        var(--warning-bg),
+        var(--warning-bg) 4px,
+        var(--seat-held-stripe) 4px,
+        var(--seat-held-stripe) 8px
+    );
+}
+
+@media (max-width: 767px) {
+    body:has([data-mobile-sticky-bar]) footer {
+        padding-bottom: 5.5rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

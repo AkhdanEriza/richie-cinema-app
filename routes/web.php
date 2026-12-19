@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Catalog\CinemaController;
 use App\Http\Controllers\Catalog\FilmController;
 use App\Http\Controllers\Catalog\HomeController;
+use App\Http\Controllers\Catalog\ShowtimeController;
 use App\Http\Controllers\System\CspReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,10 @@ Route::get('/cinemas', [CinemaController::class, 'index'])
 Route::get('/cinemas/{cinema:slug}', [CinemaController::class, 'show'])
     ->middleware('throttle:global')
     ->name('cinemas.show');
+
+Route::get('/showtimes/{showtime:ulid}', [ShowtimeController::class, 'show'])
+    ->middleware('throttle:seat-polling')
+    ->name('showtimes.show');
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy', 'verified', 'two-factor.required', 'no-store', 'throttle:global'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
