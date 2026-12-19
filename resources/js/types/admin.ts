@@ -206,3 +206,154 @@ export interface AdminShowtimeFormOptions {
     price_min: number;
     price_max: number;
 }
+
+export type AdminStaffRole = 'super_admin' | 'cinema_admin' | 'validator';
+
+export interface AdminStaffItem {
+    ulid: string;
+    name: string;
+    email: string;
+    role: AdminStaffRole;
+    role_label: string;
+    cinema: AdminCinemaOption | null;
+    has_password: boolean;
+    two_factor_enabled: boolean;
+    is_locked: boolean;
+    locked_at: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+}
+
+export interface AdminStaffFilters {
+    q: string | null;
+    role: AdminStaffRole | null;
+    cinema: string | null;
+    status: 'all' | 'active' | 'locked' | 'pending_invitation';
+    sort: 'created_at' | 'name' | 'email' | 'role';
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminStaffPermissions {
+    can_edit: boolean;
+    can_lock: boolean;
+    can_unlock: boolean;
+    can_resend_invitation: boolean;
+    can_reset_two_factor: boolean;
+}
+
+export interface AdminCustomerItem {
+    ulid: string;
+    name: string;
+    email: string;
+    is_verified: boolean;
+    email_verified_at: string | null;
+    is_locked: boolean;
+    locked_at: string | null;
+    bookings_count?: number;
+    created_at: string | null;
+}
+
+export interface AdminCustomerFilters {
+    q: string | null;
+    status: 'all' | 'active' | 'locked';
+    verified: 'all' | 'verified' | 'unverified';
+    sort: 'created_at' | 'name' | 'email' | 'bookings_count';
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminCustomerBookingSummary {
+    total: number;
+    paid: number;
+    pending_payment: number;
+    expired: number;
+    cancelled: number;
+}
+
+export interface AdminCustomerPermissions {
+    can_lock: boolean;
+    can_unlock: boolean;
+}
+
+export type AdminAuditCategory = 'auth' | 'data' | 'security' | 'payment';
+
+export interface AdminAuditLogItem {
+    occurred_at: string;
+    category: AdminAuditCategory;
+    event: string;
+    actor: {
+        ulid: string;
+        name: string;
+        role: string;
+    } | null;
+    actor_role: string | null;
+    cinema: AdminCinemaOption | null;
+    subject_type: string | null;
+    ip_address: string | null;
+    request_id: string | null;
+    metadata_text: string | null;
+}
+
+export interface AdminAuditLogFilters {
+    category: AdminAuditCategory | null;
+    event: string | null;
+    actor: string | null;
+    cinema: string | null;
+    from: string | null;
+    to: string | null;
+    sort: 'occurred_at' | 'category' | 'event';
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminConfigItem {
+    key: string;
+    label: string;
+    value: string | intOrBool | string[];
+    unit: string | null;
+    type: 'number' | 'currency' | 'boolean' | 'list' | 'text';
+}
+
+type intOrBool = number | boolean;
+
+export interface AdminConfigGroup {
+    id: string;
+    title: string;
+    description: string;
+    items: AdminConfigItem[];
+}
+
+export type AdminOccupancyStatus =
+    | 'empty'
+    | 'low'
+    | 'filling'
+    | 'almost_full'
+    | 'full';
+
+export interface AdminDashboardShowtime {
+    ulid: string;
+    starts_at: string;
+    ends_at: string;
+    price_per_seat: number;
+    film_title: string;
+    studio_name: string;
+    studio_type: StudioType;
+    cinema_name: string;
+    occupied_seats: number;
+    total_seats: number;
+    occupancy_percent: number;
+    occupancy_status: AdminOccupancyStatus;
+}
+
+export interface AdminDashboardTodaySales {
+    date_wib: string;
+    revenue: number;
+    tickets_sold: number;
+    paid_bookings: number;
+}
+
+export interface AdminDashboardAlerts {
+    late_success_anomalies_7d: number;
+    failed_logins_24h: number;
+}

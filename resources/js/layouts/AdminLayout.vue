@@ -6,13 +6,18 @@ import {
     Building2,
     CalendarClock,
     Clapperboard,
+    ClipboardList,
     Film as FilmIcon,
+    LayoutDashboard,
     LogOut,
     Menu,
     PanelLeftClose,
     PanelLeftOpen,
     Settings,
+    ShieldCheck,
+    SlidersHorizontal,
     Store,
+    Users,
 } from '@lucide/vue';
 import { computed, nextTick, onUnmounted, ref } from 'vue';
 import DemoBanner from '@/components/DemoBanner.vue';
@@ -26,18 +31,24 @@ import {
 } from '@/components/ui/sheet';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { home, logout } from '@/routes';
+import { dashboard as adminDashboard } from '@/routes/admin';
+import { index as adminAuditLogsIndex } from '@/routes/admin/audit-logs';
 import { index as adminCinemasIndex } from '@/routes/admin/cinemas';
+import { show as adminConfigShow } from '@/routes/admin/config';
+import { index as adminCustomersIndex } from '@/routes/admin/customers';
 import { index as adminFilmsIndex } from '@/routes/admin/films';
 import { index as adminPricingRulesIndex } from '@/routes/admin/pricing-rules';
 import { index as adminShowtimesIndex } from '@/routes/admin/showtimes';
+import { index as adminStaffIndex } from '@/routes/admin/staff';
 import { index as adminStudiosIndex } from '@/routes/admin/studios';
 import { edit as settingsProfileEdit } from '@/routes/settings/profile';
 import type { AdminPageContext } from '@/types/admin';
 
 const page = usePage();
-const { isCurrentOrParentUrl } = useCurrentUrl();
+const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
 const authUser = computed(() => page.props.auth?.user ?? null);
+const isSuperAdmin = computed(() => authUser.value?.role === 'super_admin');
 const adminContext = computed(
     () => (page.props.admin as AdminPageContext | undefined) ?? null,
 );
@@ -61,6 +72,15 @@ const removeNavigateListener = router.on('navigate', async () => {
 onUnmounted(() => {
     removeNavigateListener();
 });
+
+const operationalNavItems = computed(() => [
+    {
+        label: 'Dashboard',
+        href: adminDashboard(),
+        active: isCurrentUrl(adminDashboard()),
+        icon: LayoutDashboard,
+    },
+]);
 
 const masterNavItems = computed(() => [
     {
@@ -93,6 +113,50 @@ const masterNavItems = computed(() => [
         active: isCurrentOrParentUrl(adminShowtimesIndex()),
         icon: CalendarClock,
     },
+]);
+
+const securityNavItems = computed(() => {
+    const items = [];
+
+    if (isSuperAdmin.value) {
+        items.push({
+            label: 'Akun Staf',
+            href: adminStaffIndex(),
+            active: isCurrentOrParentUrl(adminStaffIndex()),
+            icon: ShieldCheck,
+        });
+        items.push({
+            label: 'Akun Customer',
+            href: adminCustomersIndex(),
+            active: isCurrentOrParentUrl(adminCustomersIndex()),
+            icon: Users,
+        });
+    }
+
+    items.push({
+        label: 'Audit Log',
+        href: adminAuditLogsIndex(),
+        active: isCurrentOrParentUrl(adminAuditLogsIndex()),
+        icon: ClipboardList,
+    });
+
+    if (isSuperAdmin.value) {
+        items.push({
+            label: 'Konfigurasi',
+            href: adminConfigShow(),
+            active: isCurrentOrParentUrl(adminConfigShow()),
+            icon: SlidersHorizontal,
+        });
+    }
+
+    return items;
+});
+
+const navGroups = computed(() => [
+    { label: 'Operasional', items: operationalNavItems.value },
+    { label: 'Data Master', items: masterNavItems.value },
+    { label: 'Keamanan', items: securityNavItems.value },
+    { label: 'Akun', items: accountNavItems.value },
 ]);
 
 const accountNavItems = computed(() => [
@@ -160,7 +224,7 @@ function submitLogout(): void {
                     class="flex items-center justify-between gap-2 border-b border-[var(--sidebar-border)] px-3 py-3.5"
                 >
                     <Link
-                        :href="adminFilmsIndex()"
+                        :href="adminDashboard()"
                         aria-label="Richie Cinema, Panel Admin"
                         class="inline-flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-foreground hover:text-primary"
                     >
@@ -226,49 +290,19 @@ function submitLogout(): void {
                     aria-label="Menu admin"
                     class="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
                 >
-                    <div class="space-y-1">
+                    <div
+                        v-for="group in navGroups"
+                        :key="group.label"
+                        class="space-y-1"
+                    >
                         <p
                             v-if="!sidebarCollapsed"
                             class="px-3 text-xs font-semibold text-muted-foreground"
                         >
-                            Data Master
+                            {{ group.label }}
                         </p>
                         <Link
-                            v-for="item in masterNavItems"
-                            :key="item.label"
-                            :href="item.href"
-                            :aria-label="
-                                sidebarCollapsed ? item.label : undefined
-                            "
-                            :aria-current="item.active ? 'page' : undefined"
-                            :class="[
-                                'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors',
-                                sidebarCollapsed ? 'justify-center px-2' : '',
-                                item.active
-                                    ? 'border-l-4 border-primary bg-[var(--primary-soft-bg)] font-bold text-[var(--primary-soft-text)]'
-                                    : 'border-l-4 border-transparent font-medium text-foreground hover:bg-background',
-                            ]"
-                        >
-                            <component
-                                :is="item.icon"
-                                class="size-4 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <span v-if="!sidebarCollapsed">{{
-                                item.label
-                            }}</span>
-                        </Link>
-                    </div>
-
-                    <div class="space-y-1">
-                        <p
-                            v-if="!sidebarCollapsed"
-                            class="px-3 text-xs font-semibold text-muted-foreground"
-                        >
-                            Akun
-                        </p>
-                        <Link
-                            v-for="item in accountNavItems"
+                            v-for="item in group.items"
                             :key="item.label"
                             :href="item.href"
                             :aria-label="
@@ -383,43 +417,18 @@ function submitLogout(): void {
                             aria-label="Menu admin seluler"
                             class="flex-1 space-y-5 overflow-y-auto px-3 py-4"
                         >
-                            <div class="space-y-1">
+                            <div
+                                v-for="group in navGroups"
+                                :key="group.label"
+                                class="space-y-1"
+                            >
                                 <p
                                     class="px-3 text-xs font-semibold text-muted-foreground"
                                 >
-                                    Data Master
+                                    {{ group.label }}
                                 </p>
                                 <Link
-                                    v-for="item in masterNavItems"
-                                    :key="item.label"
-                                    :href="item.href"
-                                    :aria-current="
-                                        item.active ? 'page' : undefined
-                                    "
-                                    :class="[
-                                        'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors',
-                                        item.active
-                                            ? 'border-l-4 border-primary bg-[var(--primary-soft-bg)] font-bold text-[var(--primary-soft-text)]'
-                                            : 'border-l-4 border-transparent font-medium text-foreground hover:bg-background',
-                                    ]"
-                                >
-                                    <component
-                                        :is="item.icon"
-                                        class="size-4 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <span>{{ item.label }}</span>
-                                </Link>
-                            </div>
-
-                            <div class="space-y-1">
-                                <p
-                                    class="px-3 text-xs font-semibold text-muted-foreground"
-                                >
-                                    Akun
-                                </p>
-                                <Link
-                                    v-for="item in accountNavItems"
+                                    v-for="item in group.items"
                                     :key="item.label"
                                     :href="item.href"
                                     :aria-current="
