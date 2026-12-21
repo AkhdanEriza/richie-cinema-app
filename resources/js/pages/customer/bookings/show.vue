@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     Building2,
     Calendar,
@@ -7,28 +7,90 @@ import {
     ChevronRight,
     Clock,
     Hourglass,
+    Loader2,
     XCircle,
 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ConfirmDialog from '@/components/admin/ConfirmDialog.vue';
 import FlashMessages from '@/components/admin/FlashMessages.vue';
+import CountdownTimer from '@/components/booking/CountdownTimer.vue';
+import PaymentMethodPicker from '@/components/booking/PaymentMethodPicker.vue';
 import DateTimeWib from '@/components/DateTimeWib.vue';
 import MoneyText from '@/components/MoneyText.vue';
-import { formatAgeRating, formatStudioType } from '@/composables/useFormatters';
+import {
+    formatAgeRating,
+    formatPaymentMethod,
+    formatStudioType,
+} from '@/composables/useFormatters';
+import { useIdempotencyKey } from '@/composables/useIdempotencyKey';
 import { home } from '@/routes';
 import { cancel as bookingsCancel } from '@/routes/bookings';
+import { store as paymentsStore } from '@/routes/bookings/payments';
 import { index as filmsIndex, show as filmShow } from '@/routes/films';
 import { show as showtimeShow } from '@/routes/showtimes';
-import type { CustomerBooking } from '@/types/booking';
+import type {
+    CustomerBooking,
+    CustomerPaymentAttempt,
+    PaymentMethod,
+} from '@/types/booking';
 
-const props = defineProps<{
-    booking: CustomerBooking;
-    seat_hold_minutes: number;
-    server_now: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        booking: CustomerBooking;
+        seat_hold_minutes: number;
+        server_now: string;
+        active_payment?: CustomerPaymentAttempt | null;
+        payment_methods?: PaymentMethod[];
+    }>(),
+    {
+        active_payment: null,
+        payment_methods: () => ['qris', 'ewallet', 'virtual_account'],
+    },
+);
 
+const page = usePage();
 const cancelDialogOpen = ref(false);
+const isCountdownExpired = ref(false);
 const cancelForm = useForm({});
+const { key: idempotencyKey, refresh: refreshIdempotencyKey } =
+    useIdempotencyKey();
+
+const initialMethod = computed<PaymentMethod>(() => {
+    if (props.active_payment?.is_actionable) {
+        return props.active_payment.method;
+    }
+
+    return props.payment_methods[0] ?? 'qris';
+});
+
+const payForm = useForm<{
+    method: PaymentMethod;
+    idempotency_key: string;
+}>({
+    method: initialMethod.value,
+    idempotency_key: idempotencyKey.value,
+});
+
+const paymentSimulationEnabled = computed(() =>
+    Boolean(page.props.app?.payment_simulation),
+);
+
+const canStartPayment = computed(
+    () =>
+        props.booking.status === 'pending_payment' &&
+        paymentSimulationEnabled.value &&
+        !isCountdownExpired.value &&
+        !payForm.processing &&
+        !cancelForm.processing,
+);
+
+const hasActionableAttempt = computed(() =>
+    Boolean(props.active_payment?.is_actionable),
+);
+
+const paymentError = computed(
+    () => payForm.errors.method ?? payForm.errors.idempotency_key ?? null,
+);
 
 const formattedCode = computed(() =>
     props.booking.code.replace(/^(.{4})(.+)$/, '$1 $2'),
@@ -83,6 +145,45 @@ const rebookLabel = computed(() =>
         : 'Jelajahi Film Lain',
 );
 
+watch(
+    () => props.active_payment?.ulid,
+    () => {
+        if (props.active_payment?.is_actionable) {
+            payForm.method = props.active_payment.method;
+        }
+    },
+);
+
+watch(
+    () => props.booking.expires_at,
+    () => {
+        isCountdownExpired.value = false;
+    },
+);
+
+function rotateIdempotencyKey(): void {
+    payForm.idempotency_key = refreshIdempotencyKey();
+}
+
+function submitPayment(): void {
+    if (!canStartPayment.value) {
+        return;
+    }
+
+    payForm.idempotency_key = idempotencyKey.value;
+    payForm.submit(paymentsStore(props.booking.ulid), {
+        preserveScroll: true,
+        onError: () => {
+            rotateIdempotencyKey();
+        },
+        onSuccess: () => {
+            if (page.props.flash?.error) {
+                rotateIdempotencyKey();
+            }
+        },
+    });
+}
+
 function submitCancel(): void {
     if (cancelForm.processing) {
         return;
@@ -107,7 +208,7 @@ function submitCancel(): void {
     </Head>
 
     <div
-        class="mx-auto w-full max-w-[1200px] space-y-6 px-4 pt-6 pb-10 sm:px-6"
+        class="mx-auto w-full max-w-[1200px] space-y-6 px-4 pt-6 pb-24 sm:px-6 sm:pb-10"
     >
         <nav
             aria-label="Breadcrumb"
@@ -197,7 +298,7 @@ function submitCancel(): void {
             </div>
         </section>
 
-        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
             <section
                 aria-labelledby="booking-details-heading"
                 class="space-y-5 rounded-2xl border border-border/40 bg-background p-4 sm:p-6"
@@ -296,16 +397,19 @@ function submitCancel(): void {
             </section>
 
             <aside
-                aria-label="Status dan tindakan pesanan"
+                aria-label="Pembayaran dan tindakan pesanan"
                 class="space-y-4 rounded-2xl border border-border/40 bg-[var(--surface)] p-4 sm:p-6"
             >
                 <template v-if="booking.status === 'pending_payment'">
-                    <h2 class="text-base font-bold text-foreground">
-                        Kursi Sedang Dikunci
-                    </h2>
-                    <p class="text-sm leading-relaxed text-muted-foreground">
+                    <CountdownTimer
+                        :expires-at="booking.expires_at"
+                        :server-now="server_now"
+                        @expired="isCountdownExpired = true"
+                    />
+
+                    <p class="text-xs leading-relaxed text-muted-foreground">
                         Kursi kamu dikunci selama {{ seat_hold_minutes }} menit.
-                        Batas waktu pembayaran berakhir pada
+                        Batas waktu berakhir pada
                         <span
                             class="font-semibold text-foreground tabular-nums"
                         >
@@ -317,13 +421,73 @@ function submitCancel(): void {
                     </p>
 
                     <div
-                        class="rounded-xl border border-border/40 bg-background p-3.5 text-xs leading-relaxed text-muted-foreground"
+                        v-if="hasActionableAttempt && active_payment"
+                        class="rounded-xl border border-border/40 bg-background p-3.5 text-xs leading-relaxed text-foreground"
                     >
-                        Pemilihan metode pembayaran simulasi akan aktif pada
-                        tahap checkout berikutnya.
+                        <p class="font-semibold">
+                            Ada pembayaran yang sedang berjalan
+                        </p>
+                        <p class="mt-1 text-muted-foreground">
+                            Metode
+                            {{ formatPaymentMethod(active_payment.method) }}
+                            <span v-if="active_payment.gateway_reference">
+                                (ref:
+                                <span
+                                    class="font-medium text-foreground tabular-nums"
+                                >
+                                    {{
+                                        active_payment.gateway_reference
+                                    }} </span
+                                >)
+                            </span>
+                            masih menunggu penyelesaian. Kamu akan diarahkan ke
+                            halaman pembayaran yang sama.
+                        </p>
                     </div>
 
-                    <div class="space-y-2.5 pt-1">
+                    <div
+                        v-if="!paymentSimulationEnabled"
+                        role="alert"
+                        class="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] p-3.5 text-xs font-medium text-[var(--danger-text)]"
+                    >
+                        Pembayaran belum tersedia saat ini.
+                    </div>
+
+                    <form class="space-y-4" @submit.prevent="submitPayment">
+                        <PaymentMethodPicker
+                            v-model="payForm.method"
+                            :methods="payment_methods"
+                            :disabled="
+                                payForm.processing ||
+                                isCountdownExpired ||
+                                !paymentSimulationEnabled
+                            "
+                            :error="paymentError"
+                        />
+
+                        <button
+                            type="submit"
+                            :disabled="!canStartPayment"
+                            class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <Loader2
+                                v-if="payForm.processing"
+                                class="size-4 animate-spin"
+                                aria-hidden="true"
+                            />
+                            <span>
+                                {{
+                                    payForm.processing
+                                        ? 'Memproses pembayaran...'
+                                        : hasActionableAttempt
+                                          ? 'Lanjutkan ke Pembayaran'
+                                          : 'Bayar Sekarang'
+                                }}
+                            </span>
+                        </button>
+                    </form>
+
+                    <div class="space-y-2.5 border-t border-border/30 pt-3">
                         <Link
                             v-if="
                                 booking.showtime.is_bookable &&
@@ -336,8 +500,10 @@ function submitCancel(): void {
                         </Link>
                         <button
                             type="button"
-                            :disabled="cancelForm.processing"
-                            class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--danger)] bg-background px-4 text-sm font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-bg)] disabled:opacity-60"
+                            :disabled="
+                                cancelForm.processing || payForm.processing
+                            "
+                            class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--danger)] bg-background px-4 text-sm font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-bg)] disabled:cursor-not-allowed disabled:opacity-60"
                             @click="cancelDialogOpen = true"
                         >
                             Batalkan Pesanan

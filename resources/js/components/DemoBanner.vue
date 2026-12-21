@@ -4,7 +4,9 @@ import { Info } from '@lucide/vue';
 import { computed } from 'vue';
 
 const page = usePage();
-const demoMode = computed(() => Boolean(page.props.app?.demo_mode));
+const demoMode = computed(() =>
+    Boolean(page.props.app?.demo_mode || page.props.app?.payment_simulation),
+);
 </script>
 
 <template>

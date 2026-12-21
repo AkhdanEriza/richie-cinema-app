@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '@/types/booking';
 import type { AgeRating, StudioType } from '@/types/catalog';
 
 const rupiahFormatter = new Intl.NumberFormat('id-ID');
@@ -156,6 +157,18 @@ export function formatStudioType(type: StudioType): string {
     }
 }
 
+export function formatPaymentMethod(method: PaymentMethod): string {
+    switch (method) {
+        case 'ewallet':
+            return 'E-Wallet';
+        case 'virtual_account':
+            return 'Virtual Account';
+        case 'qris':
+        default:
+            return 'QRIS';
+    }
+}
+
 export function useFormatters() {
     return {
         formatRupiah,
@@ -167,5 +180,6 @@ export function useFormatters() {
         formatDuration,
         formatAgeRating,
         formatStudioType,
+        formatPaymentMethod,
     };
 }
