@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\Payment\StartPaymentAttempt;
 use App\Contracts\PaymentGateway;
 use App\Enums\AuditCategory;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Exceptions\BookingNotPayable;
+use App\Exceptions\SimulationDisabled;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingSeat;
@@ -20,6 +23,7 @@ use App\Models\User;
 use App\Payments\ChargeRequest;
 use App\Payments\ChargeResult;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -656,3 +660,281 @@ it('keeps checkout query count constant regardless of seat count', function (): 
     expect($queriesForSixSeats)->toBe($queriesForOneSeat)
         ->and($queriesForSixSeats)->toBeLessThanOrEqual(12);
 })->group('T-PY-32');
+
+it('redirects back when reusing the idempotency key of a failed or overdue initiated attempt', function (): void {
+    $nowUtc = CarbonImmutable::parse('2026-12-20 06:00:00', 'UTC');
+    $this->travelTo($nowUtc);
+
+    [$cinema, $studio, $film, $showtime] = makePaymentFixture();
+    $customer = User::factory()->customer()->create();
+
+    $bookingFailed = Booking::factory()->for($customer)->for($showtime)->pendingPayment()->withSeats(['A1'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(10),
+    ]);
+    $failedAttempt = PaymentAttempt::factory()->for($bookingFailed)->failed('gateway_error')->create([
+        'method' => PaymentMethod::Qris->value,
+    ]);
+
+    $this->actingAs($customer)
+        ->post(route('bookings.payments.store', ['booking' => $bookingFailed->ulid]), [
+            'method' => PaymentMethod::Qris->value,
+            'idempotency_key' => $failedAttempt->idempotency_key,
+        ])
+        ->assertStatus(303)
+        ->assertRedirect(route('bookings.show', ['booking' => $bookingFailed->ulid]))
+        ->assertSessionHas('flash.error', __('messages.payment.attempt_not_active'));
+
+    expect(PaymentAttempt::query()->where('booking_id', $bookingFailed->id)->count())->toBe(1);
+
+    $startsAt = $nowUtc->addHours(7);
+    $otherShowtime = Showtime::factory()->for($cinema)->for($studio)->for($film)->create([
+        'starts_at' => $startsAt,
+        'ends_at' => $startsAt->addMinutes(120),
+    ]);
+    $bookingOverdue = Booking::factory()->for($customer)->for($otherShowtime)->pendingPayment()->withSeats(['A2'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(10),
+    ]);
+    $overdueAttempt = PaymentAttempt::factory()->for($bookingOverdue)->initiated()->create([
+        'method' => PaymentMethod::Ewallet->value,
+        'expires_at' => $nowUtc->subSecond(),
+    ]);
+
+    $this->actingAs($customer)
+        ->post(route('bookings.payments.store', ['booking' => $bookingOverdue->ulid]), [
+            'method' => PaymentMethod::Ewallet->value,
+            'idempotency_key' => $overdueAttempt->idempotency_key,
+        ])
+        ->assertStatus(303)
+        ->assertRedirect(route('bookings.show', ['booking' => $bookingOverdue->ulid]))
+        ->assertSessionHas('flash.error', __('messages.payment.attempt_not_active'));
+
+    expect($overdueAttempt->refresh()->status)->toBe(PaymentStatus::Expired)
+        ->and($overdueAttempt->is_active)->toBeNull();
+})->group('T-PY-05', 'T-PY-09');
+
+it('reuses a valid active attempt with a new key and replaces an overdue active attempt', function (): void {
+    $nowUtc = CarbonImmutable::parse('2026-12-20 06:00:00', 'UTC');
+    $this->travelTo($nowUtc);
+
+    [$cinema, , , $showtime] = makePaymentFixture();
+    $customer = User::factory()->customer()->create();
+
+    $booking = Booking::factory()->for($customer)->for($showtime)->pendingPayment()->withSeats(['A1'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(10),
+    ]);
+    $activeAttempt = PaymentAttempt::factory()->for($booking)->initiated()->create([
+        'method' => PaymentMethod::Qris->value,
+        'gateway_reference' => 'SIM-'.strtoupper((string) Str::ulid()),
+        'expires_at' => $nowUtc->addMinutes(5),
+    ]);
+
+    $this->actingAs($customer)
+        ->post(route('bookings.payments.store', ['booking' => $booking->ulid]), [
+            'method' => PaymentMethod::Ewallet->value,
+            'idempotency_key' => (string) Str::uuid(),
+        ])
+        ->assertStatus(303)
+        ->assertRedirect(route('gateway.simulated.show', ['payment' => $activeAttempt->ulid]));
+
+    expect(PaymentAttempt::query()->where('booking_id', $booking->id)->count())->toBe(1);
+
+    // Move past the attempt deadline while the booking itself still has time remaining.
+    $this->travelTo($nowUtc->addMinutes(6));
+
+    $this->actingAs($customer)
+        ->post(route('bookings.payments.store', ['booking' => $booking->ulid]), [
+            'method' => PaymentMethod::VirtualAccount->value,
+            'idempotency_key' => (string) Str::uuid(),
+        ])
+        ->assertStatus(303);
+
+    $newAttempt = PaymentAttempt::query()
+        ->where('booking_id', $booking->id)
+        ->where('status', PaymentStatus::Initiated->value)
+        ->firstOrFail();
+
+    expect($activeAttempt->refresh()->status)->toBe(PaymentStatus::Expired)
+        ->and($newAttempt->id)->not->toBe($activeAttempt->id)
+        ->and($newAttempt->method)->toBe(PaymentMethod::VirtualAccount);
+})->group('T-PY-03', 'T-PY-08');
+
+it('handles already-expired bookings, missing ownership in action, and simulation disabled in gateway', function (): void {
+    $nowUtc = CarbonImmutable::parse('2026-12-20 06:00:00', 'UTC');
+    $this->travelTo($nowUtc);
+
+    [$cinema, $studio, $film, $showtime] = makePaymentFixture();
+    $owner = User::factory()->customer()->create();
+    $otherUser = User::factory()->customer()->create();
+
+    $alreadyExpired = Booking::factory()->for($owner)->for($showtime)->expired($nowUtc->subMinute())->withSeats(['A1'])->create([
+        'cinema_id' => $cinema->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->postJson(route('bookings.payments.store', ['booking' => $alreadyExpired->ulid]), [
+            'method' => PaymentMethod::Qris->value,
+            'idempotency_key' => (string) Str::uuid(),
+        ])
+        ->assertUnprocessable()
+        ->assertJson(['message' => __('messages.payment.booking_expired')]);
+
+    expect(fn () => app(StartPaymentAttempt::class)->handle(
+        user: $otherUser,
+        bookingUlid: $alreadyExpired->ulid,
+        method: PaymentMethod::Qris,
+        idempotencyKey: (string) Str::uuid(),
+    ))->toThrow(ModelNotFoundException::class);
+
+    $startsAt = $nowUtc->addHours(8);
+    $secondShowtime = Showtime::factory()->for($cinema)->for($studio)->for($film)->create([
+        'starts_at' => $startsAt,
+        'ends_at' => $startsAt->addMinutes(120),
+    ]);
+    $pending = Booking::factory()->for($owner)->for($secondShowtime)->pendingPayment()->withSeats(['A2'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(10),
+    ]);
+
+    config(['richie_cinema.payment.simulation' => false]);
+
+    expect(fn () => app(StartPaymentAttempt::class)->handle(
+        user: $owner,
+        bookingUlid: $pending->ulid,
+        method: PaymentMethod::Qris,
+        idempotencyKey: (string) Str::uuid(),
+    ))->toThrow(SimulationDisabled::class);
+
+    $failedAttempt = PaymentAttempt::query()->where('booking_id', $pending->id)->firstOrFail();
+    expect($failedAttempt->status)->toBe(PaymentStatus::Failed)
+        ->and($failedAttempt->is_active)->toBeNull()
+        ->and($failedAttempt->failure_reason)->toBe('simulation_disabled');
+})->group('T-PY-02', 'T-PY-08', 'T-PY-25');
+
+it('handles concurrent phase-two reference writes and attempt state changes gracefully', function (): void {
+    $nowUtc = CarbonImmutable::parse('2026-12-20 06:00:00', 'UTC');
+    $this->travelTo($nowUtc);
+
+    [$cinema, $studio, $film, $showtime] = makePaymentFixture();
+    $customer = User::factory()->customer()->create();
+
+    $bookingExistingRef = Booking::factory()->for($customer)->for($showtime)->pendingPayment()->withSeats(['A1'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(10),
+    ]);
+    $concurrentRef = 'SIM-CONCURRENT-'.strtoupper((string) Str::ulid());
+
+    $this->app->bind(PaymentGateway::class, function () use ($concurrentRef): PaymentGateway {
+        return new class($concurrentRef) implements PaymentGateway
+        {
+            public function __construct(private readonly string $ref) {}
+
+            public function createCharge(ChargeRequest $request): ChargeResult
+            {
+                DB::table('payment_attempts')
+                    ->where('ulid', $request->attemptUlid)
+                    ->update(['gateway_reference' => $this->ref]);
+
+                return new ChargeResult(
+                    reference: 'SIM-UNUSED-'.strtoupper($request->attemptUlid),
+                    redirectUrl: 'https://unused.example/pay',
+                    expiresAt: $request->expiresAt,
+                );
+            }
+
+            public function redirectUrlFor(string $attemptUlid, string $gatewayReference): string
+            {
+                return route('gateway.simulated.show', ['payment' => $attemptUlid]).'?ref='.$gatewayReference;
+            }
+        };
+    });
+
+    $result = app(StartPaymentAttempt::class)->handle(
+        user: $customer,
+        bookingUlid: $bookingExistingRef->ulid,
+        method: PaymentMethod::Qris,
+        idempotencyKey: (string) Str::uuid(),
+    );
+
+    expect($result->attempt->gateway_reference)->toBe($concurrentRef)
+        ->and($result->redirectUrl)->toContain('ref='.$concurrentRef);
+
+    $startsAt = $nowUtc->addHours(9);
+    $otherShowtime = Showtime::factory()->for($cinema)->for($studio)->for($film)->create([
+        'starts_at' => $startsAt,
+        'ends_at' => $startsAt->addMinutes(120),
+    ]);
+    $bookingCancelledMidFlight = Booking::factory()->for($customer)->for($otherShowtime)->pendingPayment()->withSeats(['A2'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(10),
+    ]);
+
+    $this->app->bind(PaymentGateway::class, function () use ($nowUtc): PaymentGateway {
+        return new class($nowUtc) implements PaymentGateway
+        {
+            public function __construct(private readonly CarbonImmutable $nowUtc) {}
+
+            public function createCharge(ChargeRequest $request): ChargeResult
+            {
+                DB::table('payment_attempts')
+                    ->where('ulid', $request->attemptUlid)
+                    ->update([
+                        'status' => PaymentStatus::Expired->value,
+                        'is_active' => null,
+                        'completed_at' => $this->nowUtc,
+                        'failure_reason' => 'booking_cancelled',
+                    ]);
+
+                return new ChargeResult(
+                    reference: 'SIM-'.strtoupper($request->attemptUlid),
+                    redirectUrl: route('gateway.simulated.show', ['payment' => $request->attemptUlid]),
+                    expiresAt: $request->expiresAt,
+                );
+            }
+
+            public function redirectUrlFor(string $attemptUlid, string $gatewayReference): string
+            {
+                return route('gateway.simulated.show', ['payment' => $attemptUlid]);
+            }
+        };
+    });
+
+    expect(fn () => app(StartPaymentAttempt::class)->handle(
+        user: $customer,
+        bookingUlid: $bookingCancelledMidFlight->ulid,
+        method: PaymentMethod::Qris,
+        idempotencyKey: (string) Str::uuid(),
+    ))->toThrow(BookingNotPayable::class);
+})->group('T-PY-06', 'T-PY-08');
+
+it('lazily expires an overdue booking when opening the simulated gateway page', function (): void {
+    $nowUtc = CarbonImmutable::parse('2026-12-20 06:00:00', 'UTC');
+    $this->travelTo($nowUtc);
+
+    [$cinema, , , $showtime] = makePaymentFixture();
+    $customer = User::factory()->customer()->create();
+    $booking = Booking::factory()->for($customer)->for($showtime)->pendingPayment()->withSeats(['A1'])->create([
+        'cinema_id' => $cinema->id,
+        'expires_at' => $nowUtc->addMinutes(5),
+    ]);
+    $attempt = PaymentAttempt::factory()->for($booking)->initiated()->create([
+        'gateway_reference' => 'SIM-'.strtoupper((string) Str::ulid()),
+        'expires_at' => $nowUtc->addMinutes(8),
+    ]);
+
+    $this->travelTo($nowUtc->addMinutes(6));
+
+    $this->actingAs($customer)
+        ->get(route('gateway.simulated.show', ['payment' => $attempt->ulid]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('can_simulate', false)
+            ->where('booking.status', BookingStatus::Expired->value)
+            ->where('payment.status', PaymentStatus::Expired->value)
+        );
+
+    expect($booking->refresh()->status)->toBe(BookingStatus::Expired)
+        ->and($attempt->refresh()->status)->toBe(PaymentStatus::Expired);
+})->group('T-PY-26', 'T-PY-08');
