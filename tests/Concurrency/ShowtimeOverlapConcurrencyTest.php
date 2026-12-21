@@ -12,10 +12,7 @@ use App\Models\PricingRule;
 use App\Models\Showtime;
 use App\Models\Studio;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Concurrency;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Str;
+use Tests\Support\Concurrency\ConcurrencyHarness;
 
 /**
  * @return array{0: string, 1: string}
@@ -25,85 +22,52 @@ function runConcurrentShowtimeCreates(
     int $filmId,
     string $firstStartsAtUtc,
     string $secondStartsAtUtc,
-    string $expectedDb,
 ): array {
-    $barrierKey = 'test:b7:barrier:'.Str::random(16);
-    Redis::del($barrierKey);
+    /** @var array{0: string, 1: string} $results */
+    $results = ConcurrencyHarness::run([
+        static function () use ($studioId, $filmId, $firstStartsAtUtc): string {
+            $studio = Studio::query()->findOrFail($studioId);
+            $film = Film::query()->findOrFail($filmId);
 
-    try {
-        /** @var array{0: string, 1: string} $results */
-        $results = Concurrency::driver('process')->run([
-            static function () use ($studioId, $filmId, $firstStartsAtUtc, $barrierKey, $expectedDb): string {
-                if (DB::connection()->getDatabaseName() !== $expectedDb) {
-                    return 'wrong-db:'.DB::connection()->getDatabaseName();
-                }
+            try {
+                app(CreateShowtime::class)->handle(
+                    $studio,
+                    $film,
+                    CarbonImmutable::parse($firstStartsAtUtc, 'UTC'),
+                    45000,
+                );
 
-                $studio = Studio::query()->findOrFail($studioId);
-                $film = Film::query()->findOrFail($filmId);
+                return 'created';
+            } catch (ShowtimeOverlapException) {
+                return 'overlap';
+            }
+        },
+        static function () use ($studioId, $filmId, $secondStartsAtUtc): string {
+            $studio = Studio::query()->findOrFail($studioId);
+            $film = Film::query()->findOrFail($filmId);
 
-                $arrived = (int) Redis::incr($barrierKey);
-                $deadline = microtime(true) + 5.0;
-                while ($arrived < 2 && microtime(true) < $deadline) {
-                    usleep(2000);
-                    $arrived = (int) Redis::get($barrierKey);
-                }
+            try {
+                app(CreateShowtime::class)->handle(
+                    $studio,
+                    $film,
+                    CarbonImmutable::parse($secondStartsAtUtc, 'UTC'),
+                    45000,
+                );
 
-                try {
-                    app(CreateShowtime::class)->handle(
-                        $studio,
-                        $film,
-                        CarbonImmutable::parse($firstStartsAtUtc, 'UTC'),
-                        45000,
-                    );
+                return 'created';
+            } catch (ShowtimeOverlapException) {
+                return 'overlap';
+            }
+        },
+    ]);
 
-                    return 'created';
-                } catch (ShowtimeOverlapException) {
-                    return 'overlap';
-                }
-            },
-            static function () use ($studioId, $filmId, $secondStartsAtUtc, $barrierKey, $expectedDb): string {
-                if (DB::connection()->getDatabaseName() !== $expectedDb) {
-                    return 'wrong-db:'.DB::connection()->getDatabaseName();
-                }
-
-                $studio = Studio::query()->findOrFail($studioId);
-                $film = Film::query()->findOrFail($filmId);
-
-                $arrived = (int) Redis::incr($barrierKey);
-                $deadline = microtime(true) + 5.0;
-                while ($arrived < 2 && microtime(true) < $deadline) {
-                    usleep(2000);
-                    $arrived = (int) Redis::get($barrierKey);
-                }
-
-                try {
-                    app(CreateShowtime::class)->handle(
-                        $studio,
-                        $film,
-                        CarbonImmutable::parse($secondStartsAtUtc, 'UTC'),
-                        45000,
-                    );
-
-                    return 'created';
-                } catch (ShowtimeOverlapException) {
-                    return 'overlap';
-                }
-            },
-        ]);
-
-        return $results;
-    } finally {
-        Redis::del($barrierKey);
-    }
+    return $results;
 }
 
 it('allows exactly one showtime when two parallel requests create identical or gap-overlapping slots', function (
     string $firstStartsAtUtc,
     string $secondStartsAtUtc,
 ): void {
-    $expectedDb = (string) DB::connection()->getDatabaseName();
-    expect($expectedDb)->toBe('richie_cinema_test');
-
     $cinema = Cinema::factory()->create();
     $studio = Studio::factory()->for($cinema)->regular()->create();
     $film = Film::factory()->create([
@@ -129,7 +93,6 @@ it('allows exactly one showtime when two parallel requests create identical or g
         $film->id,
         $firstStartsAtUtc,
         $secondStartsAtUtc,
-        $expectedDb,
     );
 
     sort($results);
