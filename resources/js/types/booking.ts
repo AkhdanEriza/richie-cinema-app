@@ -58,6 +58,16 @@ export type PaymentMethod = 'qris' | 'ewallet' | 'virtual_account';
 
 export type PaymentStatus = 'initiated' | 'succeeded' | 'failed' | 'expired';
 
+export type TicketStatus = 'valid' | 'used';
+
+export interface CustomerTicketSummary {
+    ulid: string;
+    code: string;
+    seat_label: string;
+    status: TicketStatus;
+    used_at: string | null;
+}
+
 export interface CustomerPaymentAttempt {
     ulid: string;
     method: PaymentMethod;

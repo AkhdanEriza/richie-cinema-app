@@ -34,7 +34,10 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'bookings.show' => ['method' => 'GET|HEAD', 'uri' => 'bookings/{booking:ulid}'],
         'bookings.cancel' => ['method' => 'POST', 'uri' => 'bookings/{booking:ulid}/cancel'],
         'bookings.payments.store' => ['method' => 'POST', 'uri' => 'bookings/{booking:ulid}/payments'],
+        'bookings.payments.show' => ['method' => 'GET|HEAD', 'uri' => 'bookings/{booking:ulid}/payments/{payment:ulid}'],
         'gateway.simulated.show' => ['method' => 'GET|HEAD', 'uri' => 'simulated-gateway/{payment:ulid}'],
+        'gateway.simulated.store' => ['method' => 'POST', 'uri' => 'simulated-gateway/{payment:ulid}'],
+        'webhooks.payments.simulated' => ['method' => 'POST', 'uri' => 'webhooks/payments/simulated'],
         'dashboard' => ['method' => 'GET|HEAD', 'uri' => 'dashboard'],
         'login' => ['method' => 'GET|HEAD', 'uri' => 'login'],
         'login.store' => ['method' => 'POST', 'uri' => 'login'],
@@ -312,6 +315,31 @@ it('enforces contracted middleware stacks on account and admin routes', function
         ->toContain('simulation.enabled')
         ->toContain('no-store')
         ->toContain('throttle:payment');
+
+    $paymentsShow = $routes->getByName('bookings.payments.show');
+    $simulatedGatewayStore = $routes->getByName('gateway.simulated.store');
+    $webhookSimulated = $routes->getByName('webhooks.payments.simulated');
+    assert($paymentsShow instanceof RoutingRoute && $simulatedGatewayStore instanceof RoutingRoute && $webhookSimulated instanceof RoutingRoute);
+
+    expect($paymentsShow->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('no-store')
+        ->toContain('throttle:payment-status');
+
+    expect($simulatedGatewayStore->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('verified')
+        ->toContain('simulation.enabled')
+        ->toContain('throttle:payment');
+
+    expect($webhookSimulated->gatherMiddleware())
+        ->toContain('throttle:webhook')
+        ->not->toContain('web')
+        ->not->toContain('Illuminate\Session\Middleware\StartSession');
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {

@@ -9,6 +9,8 @@ use App\Enums\PaymentMethod;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\PaymentAttemptResource;
 use App\Models\Booking;
+use App\Models\BookingSeat;
+use App\Models\Ticket;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +28,7 @@ final class GetCustomerBooking
      *     seat_hold_minutes: int,
      *     active_payment: array<string, mixed>|null,
      *     payment_methods: list<string>,
+     *     tickets: list<array{ulid: string, code: string, seat_label: string, status: string, used_at: string|null}>,
      * }
      */
     public function handle(Booking $booking): array
@@ -99,6 +102,19 @@ final class GetCustomerBooking
             ]),
         ]);
 
+        if ($booking->status === BookingStatus::Paid) {
+            $booking->bookingSeats->load([
+                'ticket' => static fn (HasOne $query) => $query->select([
+                    'id',
+                    'ulid',
+                    'code',
+                    'booking_seat_id',
+                    'status',
+                    'used_at',
+                ]),
+            ]);
+        }
+
         $activeAttempt = $booking->activePaymentAttempt;
 
         if (
@@ -110,6 +126,35 @@ final class GetCustomerBooking
             $activeAttempt = null;
         }
 
+        /** @var list<array{ulid: string, code: string, seat_label: string, status: string, used_at: string|null}> $tickets */
+        $tickets = [];
+
+        if ($booking->status === BookingStatus::Paid) {
+            $rawTickets = $booking->bookingSeats
+                ->map(static function (BookingSeat $bookingSeat): ?array {
+                    $ticket = $bookingSeat->ticket;
+
+                    if (! $ticket instanceof Ticket) {
+                        return null;
+                    }
+
+                    return [
+                        'ulid' => $ticket->ulid,
+                        'code' => $ticket->code,
+                        'seat_label' => $bookingSeat->seat->row_label.$bookingSeat->seat->number,
+                        'status' => $ticket->status->value,
+                        'used_at' => $ticket->used_at !== null ? (string) $ticket->used_at->utc()->toIso8601String() : null,
+                    ];
+                })
+                ->filter()
+                ->sort(static fn (array $a, array $b): int => strnatcasecmp($a['seat_label'], $b['seat_label']))
+                ->values()
+                ->all();
+
+            /** @var list<array{ulid: string, code: string, seat_label: string, status: string, used_at: string|null}> $tickets */
+            $tickets = array_values($rawTickets);
+        }
+
         return [
             'booking' => BookingResource::format($booking, $nowUtc),
             'seat_hold_minutes' => (int) config('richie_cinema.seat_hold_minutes', 10),
@@ -118,6 +163,7 @@ final class GetCustomerBooking
                 static fn (PaymentMethod $method): string => $method->value,
                 PaymentMethod::cases(),
             ),
+            'tickets' => $tickets,
         ];
     }
 }

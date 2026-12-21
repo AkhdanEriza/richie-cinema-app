@@ -1,7 +1,20 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CustomerBooking, CustomerPaymentAttempt } from '@/types/booking';
 import SimulatedGatewayPage from './simulated.vue';
+
+const { submitMock, formState } = vi.hoisted(() => {
+    const submit = vi.fn();
+    return {
+        submitMock: submit,
+        formState: {
+            outcome: 'succeeded',
+            processing: false,
+            errors: {} as Record<string, string>,
+            submit,
+        },
+    };
+});
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { template: '<div />' },
@@ -10,6 +23,12 @@ vi.mock('@inertiajs/vue3', () => ({
         template:
             '<a :href="typeof href === \'string\' ? href : href?.url"><slot /></a>',
     },
+    useForm: () => formState,
+    usePage: () => ({
+        props: {
+            flash: { success: null, error: null, info: null, conflicts: [] },
+        },
+    }),
     router: {
         reload: vi.fn(),
     },
@@ -17,6 +36,13 @@ vi.mock('@inertiajs/vue3', () => ({
 
 vi.mock('@/routes/bookings', () => ({
     show: (ulid: string) => ({ url: `/bookings/${ulid}` }),
+}));
+
+vi.mock('@/routes/gateway/simulated', () => ({
+    store: (ulid: string) => ({
+        url: `/simulated-gateway/${ulid}`,
+        method: 'post',
+    }),
 }));
 
 function makeBooking(): CustomerBooking {
@@ -75,7 +101,14 @@ function makePayment(
 }
 
 describe('customer/gateway/simulated', () => {
-    it('renders simulation banner, summary, countdown, and honest disabled outcome buttons when actionable', () => {
+    beforeEach(() => {
+        submitMock.mockClear();
+        formState.outcome = 'succeeded';
+        formState.processing = false;
+        formState.errors = {};
+    });
+
+    it('renders simulation banner, summary, countdown, and enabled outcome buttons submitting selected outcome', async () => {
         const wrapper = mount(SimulatedGatewayPage, {
             props: {
                 payment: makePayment(),
@@ -93,12 +126,28 @@ describe('customer/gateway/simulated', () => {
         expect(wrapper.text()).toContain('Rp 90.000');
         expect(wrapper.find('[role="timer"]').exists()).toBe(true);
 
-        const buttons = wrapper.findAll('button');
+        const buttons = wrapper.findAll('button[data-outcome]');
         expect(buttons).toHaveLength(3);
         for (const button of buttons) {
-            expect(button.attributes('disabled')).toBeDefined();
+            expect(button.attributes('disabled')).toBeUndefined();
         }
-        expect(wrapper.text()).toContain('integrasi callback');
+
+        await wrapper.find('button[data-outcome="succeeded"]').trigger('click');
+        expect(formState.outcome).toBe('succeeded');
+        expect(submitMock).toHaveBeenLastCalledWith(
+            {
+                url: '/simulated-gateway/01JFPAYMENT00000000000001',
+                method: 'post',
+            },
+            expect.any(Object),
+        );
+
+        await wrapper.find('button[data-outcome="failed"]').trigger('click');
+        expect(formState.outcome).toBe('failed');
+
+        await wrapper.find('button[data-outcome="expired"]').trigger('click');
+        expect(formState.outcome).toBe('expired');
+        expect(submitMock).toHaveBeenCalledTimes(3);
 
         const backLink = wrapper
             .findAll('a')
@@ -106,6 +155,27 @@ describe('customer/gateway/simulated', () => {
         expect(backLink?.attributes('href')).toBe(
             '/bookings/01JFBOOKING00000000000001',
         );
+
+        wrapper.unmount();
+    });
+
+    it('disables outcome buttons while submitting', () => {
+        formState.processing = true;
+
+        const wrapper = mount(SimulatedGatewayPage, {
+            props: {
+                payment: makePayment(),
+                booking: makeBooking(),
+                can_simulate: true,
+                server_now: '2026-12-20T06:00:00Z',
+            },
+        });
+
+        const buttons = wrapper.findAll('button[data-outcome]');
+        expect(buttons).toHaveLength(3);
+        for (const button of buttons) {
+            expect(button.attributes('disabled')).toBeDefined();
+        }
 
         wrapper.unmount();
     });
@@ -124,7 +194,7 @@ describe('customer/gateway/simulated', () => {
         });
 
         expect(wrapper.find('[role="timer"]').exists()).toBe(false);
-        expect(wrapper.findAll('button')).toHaveLength(0);
+        expect(wrapper.findAll('button[data-outcome]')).toHaveLength(0);
         expect(wrapper.text()).toContain(
             'Waktu percobaan pembayaran ini sudah habis',
         );
