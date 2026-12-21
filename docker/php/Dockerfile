@@ -4,7 +4,8 @@ FROM php:8.4.28-fpm-alpine AS php-base
 
 ENV TZ=UTC
 
-RUN apk add --no-cache \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
         fcgi \
         icu-libs \
         libzip \
