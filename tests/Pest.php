@@ -23,6 +23,9 @@ pest()->extend(TestCase::class)
     ->use(DatabaseTruncation::class)
     ->in('Concurrency');
 
+pest()->extend(TestCase::class)
+    ->in('Contract');
+
 /*
 |--------------------------------------------------------------------------
 | Expectations

@@ -62,4 +62,12 @@ return [
         'cancelled' => 'Pesanan sudah dibatalkan dan kursi sudah dilepas.',
         'already_expired' => 'Pesanan ini sudah kedaluwarsa.',
     ],
+    'payment' => [
+        'booking_expired' => 'Waktu pembayaran habis. Pilih kursi lagi, ya.',
+        'booking_not_payable' => 'Pesanan ini tidak bisa dibayar.',
+        'idempotency_key_reuse' => 'Permintaan tidak valid. Muat ulang halaman lalu coba lagi.',
+        'gateway_unavailable' => 'Pembayaran belum bisa diproses. Coba lagi sebentar lagi.',
+        'simulation_disabled' => 'Pembayaran belum tersedia.',
+        'attempt_not_active' => 'Percobaan pembayaran sebelumnya sudah berakhir. Coba mulai pembayaran lagi, ya.',
+    ],
 ];
