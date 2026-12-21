@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     CheckCircle2,
     Clock,
     Hourglass,
     Info,
+    Loader2,
     XCircle,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import FlashMessages from '@/components/admin/FlashMessages.vue';
 import CountdownTimer from '@/components/booking/CountdownTimer.vue';
 import DateTimeWib from '@/components/DateTimeWib.vue';
 import MoneyText from '@/components/MoneyText.vue';
@@ -17,7 +19,10 @@ import {
     formatStudioType,
 } from '@/composables/useFormatters';
 import { show as bookingsShow } from '@/routes/bookings';
+import { store as gatewaySimulatedStore } from '@/routes/gateway/simulated';
 import type { CustomerBooking, CustomerPaymentAttempt } from '@/types/booking';
+
+type SimulationOutcome = 'succeeded' | 'failed' | 'expired';
 
 const props = defineProps<{
     payment: CustomerPaymentAttempt;
@@ -27,12 +32,31 @@ const props = defineProps<{
 }>();
 
 const timerExpired = ref(false);
+const selectedOutcome = ref<SimulationOutcome | null>(null);
+const outcomeForm = useForm<{ outcome: SimulationOutcome }>({
+    outcome: 'succeeded',
+});
 
 const formattedCode = computed(() =>
     props.booking.code.replace(/^(.{4})(.+)$/, '$1 $2'),
 );
 
 const isActionable = computed(() => props.can_simulate && !timerExpired.value);
+
+function submitOutcome(outcome: SimulationOutcome): void {
+    if (!isActionable.value || outcomeForm.processing) {
+        return;
+    }
+
+    selectedOutcome.value = outcome;
+    outcomeForm.outcome = outcome;
+    outcomeForm.submit(gatewaySimulatedStore(props.payment.ulid), {
+        preserveScroll: true,
+        onFinish: () => {
+            selectedOutcome.value = null;
+        },
+    });
+}
 
 const statusMeta = computed(() => {
     switch (props.payment.status) {
@@ -84,6 +108,8 @@ const studioTypeLabel = computed(() =>
     <div
         class="mx-auto w-full max-w-2xl space-y-5 px-4 pt-6 pb-24 sm:px-6 sm:pb-10"
     >
+        <FlashMessages />
+
         <div
             role="note"
             class="flex items-start gap-2.5 rounded-xl border border-[var(--info-text)]/30 bg-[var(--info-bg)] px-4 py-3 text-sm font-medium text-[var(--info-text)]"
@@ -203,36 +229,78 @@ const studioTypeLabel = computed(() =>
                 <div class="grid gap-2.5 sm:grid-cols-3">
                     <button
                         type="button"
-                        disabled
-                        aria-describedby="sim-callback-note"
-                        class="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-xl border border-[var(--success)]/40 bg-[var(--success-bg)] px-4 text-sm font-semibold text-[var(--success-text)] opacity-70"
+                        data-outcome="succeeded"
+                        :disabled="outcomeForm.processing"
+                        class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--success)]/50 bg-[var(--success-bg)] px-4 text-sm font-semibold text-[var(--success-text)] transition-colors hover:bg-[var(--success-bg)]/80 disabled:cursor-not-allowed disabled:opacity-60"
+                        @click="submitOutcome('succeeded')"
                     >
-                        Pembayaran berhasil
+                        <Loader2
+                            v-if="
+                                outcomeForm.processing &&
+                                selectedOutcome === 'succeeded'
+                            "
+                            class="size-4 shrink-0 motion-safe:animate-spin"
+                            aria-hidden="true"
+                        />
+                        <CheckCircle2
+                            v-else
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>Pembayaran berhasil</span>
                     </button>
                     <button
                         type="button"
-                        disabled
-                        aria-describedby="sim-callback-note"
-                        class="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-4 text-sm font-semibold text-[var(--danger-text)] opacity-70"
+                        data-outcome="failed"
+                        :disabled="outcomeForm.processing"
+                        class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--danger)]/50 bg-[var(--danger-bg)] px-4 text-sm font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-bg)]/80 disabled:cursor-not-allowed disabled:opacity-60"
+                        @click="submitOutcome('failed')"
                     >
-                        Pembayaran ditolak
+                        <Loader2
+                            v-if="
+                                outcomeForm.processing &&
+                                selectedOutcome === 'failed'
+                            "
+                            class="size-4 shrink-0 motion-safe:animate-spin"
+                            aria-hidden="true"
+                        />
+                        <XCircle
+                            v-else
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>Pembayaran ditolak</span>
                     </button>
                     <button
                         type="button"
-                        disabled
-                        aria-describedby="sim-callback-note"
-                        class="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-xl border border-border/50 bg-[var(--neutral-bg)] px-4 text-sm font-semibold text-[var(--neutral-text)] opacity-70"
+                        data-outcome="expired"
+                        :disabled="outcomeForm.processing"
+                        class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/60 bg-[var(--neutral-bg)] px-4 text-sm font-semibold text-[var(--neutral-text)] transition-colors hover:bg-[var(--neutral-bg)]/80 disabled:cursor-not-allowed disabled:opacity-60"
+                        @click="submitOutcome('expired')"
                     >
-                        Biarkan kedaluwarsa
+                        <Loader2
+                            v-if="
+                                outcomeForm.processing &&
+                                selectedOutcome === 'expired'
+                            "
+                            class="size-4 shrink-0 motion-safe:animate-spin"
+                            aria-hidden="true"
+                        />
+                        <Hourglass
+                            v-else
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span>Biarkan kedaluwarsa</span>
                     </button>
                 </div>
 
                 <p
-                    id="sim-callback-note"
-                    class="rounded-xl border border-border/40 bg-[var(--surface)] px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+                    v-if="outcomeForm.errors.outcome"
+                    role="alert"
+                    class="rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger-text)]"
                 >
-                    Pengiriman hasil simulasi ke server akan aktif setelah
-                    integrasi callback pada tahap berikutnya.
+                    {{ outcomeForm.errors.outcome }}
                 </p>
             </div>
 

@@ -53,9 +53,17 @@ Route::middleware(['auth', 'account.not-locked', 'session.policy'])->group(funct
         ->middleware(['verified', 'simulation.enabled', 'throttle:payment'])
         ->name('bookings.payments.store');
 
+    Route::get('/bookings/{booking:ulid}/payments/{payment:ulid}', [PaymentController::class, 'show'])
+        ->middleware(['no-store', 'throttle:payment-status'])
+        ->name('bookings.payments.show');
+
     Route::get('/simulated-gateway/{payment:ulid}', [SimulatedGatewayController::class, 'show'])
         ->middleware(['simulation.enabled', 'no-store', 'throttle:payment'])
         ->name('gateway.simulated.show');
+
+    Route::post('/simulated-gateway/{payment:ulid}', [SimulatedGatewayController::class, 'store'])
+        ->middleware(['verified', 'simulation.enabled', 'throttle:payment'])
+        ->name('gateway.simulated.store');
 });
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy', 'verified', 'two-factor.required', 'no-store', 'throttle:global'])->group(function () {
