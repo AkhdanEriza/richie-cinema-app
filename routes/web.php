@@ -7,6 +7,8 @@ use App\Http\Controllers\Catalog\FilmController;
 use App\Http\Controllers\Catalog\HomeController;
 use App\Http\Controllers\Catalog\ShowtimeController;
 use App\Http\Controllers\Customer\BookingController;
+use App\Http\Controllers\Customer\PaymentController;
+use App\Http\Controllers\Customer\SimulatedGatewayController;
 use App\Http\Controllers\System\CspReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +48,14 @@ Route::middleware(['auth', 'account.not-locked', 'session.policy'])->group(funct
     Route::post('/bookings/{booking:ulid}/cancel', [BookingController::class, 'cancel'])
         ->middleware(['verified', 'throttle:global'])
         ->name('bookings.cancel');
+
+    Route::post('/bookings/{booking:ulid}/payments', [PaymentController::class, 'store'])
+        ->middleware(['verified', 'simulation.enabled', 'throttle:payment'])
+        ->name('bookings.payments.store');
+
+    Route::get('/simulated-gateway/{payment:ulid}', [SimulatedGatewayController::class, 'show'])
+        ->middleware(['simulation.enabled', 'no-store', 'throttle:payment'])
+        ->name('gateway.simulated.show');
 });
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy', 'verified', 'two-factor.required', 'no-store', 'throttle:global'])->group(function () {

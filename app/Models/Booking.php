@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -120,6 +121,14 @@ class Booking extends Model
     public function paymentAttempts(): HasMany
     {
         return $this->hasMany(PaymentAttempt::class);
+    }
+
+    /**
+     * @return HasOne<PaymentAttempt, $this>
+     */
+    public function activePaymentAttempt(): HasOne
+    {
+        return $this->hasOne(PaymentAttempt::class)->where('is_active', 1);
     }
 
     /**
