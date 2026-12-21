@@ -69,5 +69,8 @@ return [
         'gateway_unavailable' => 'Pembayaran belum bisa diproses. Coba lagi sebentar lagi.',
         'simulation_disabled' => 'Pembayaran belum tersedia.',
         'attempt_not_active' => 'Percobaan pembayaran sebelumnya sudah berakhir. Coba mulai pembayaran lagi, ya.',
+        'succeeded' => 'Pembayaran berhasil. Tiket kamu sudah terbit.',
+        'failed' => 'Pembayaran ditolak. Kamu bisa mencoba bayar lagi selama kursi masih dikunci.',
+        'attempt_expired' => 'Waktu percobaan pembayaran habis. Kamu bisa mencoba bayar lagi selama kursi masih dikunci.',
     ],
 ];
