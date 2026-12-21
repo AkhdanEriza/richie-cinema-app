@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PaymentGateway;
+use App\Infrastructure\Payments\SimulatedPaymentGateway;
 use App\Logging\LogRedactor;
 use App\Models\AuditLog;
 use App\Models\Cinema;
@@ -49,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
                 3,
             ),
         );
+
+        $this->app->bind(PaymentGateway::class, SimulatedPaymentGateway::class);
     }
 
     /**

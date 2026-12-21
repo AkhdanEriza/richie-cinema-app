@@ -1,17 +1,19 @@
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
-import type { CustomerBooking } from '@/types/booking';
+import type { CustomerBooking, CustomerPaymentAttempt } from '@/types/booking';
 import BookingShowPage from './show.vue';
 
-const submitMock = vi.fn();
-const formState = reactive({
-    processing: false,
-    submit: submitMock,
-});
+const cancelSubmitMock = vi.fn();
+const paySubmitMock = vi.fn();
+
+const formInstances: Array<Record<string, unknown>> = [];
 
 const pageState = reactive({
     props: {
+        app: {
+            payment_simulation: true,
+        },
         flash: {
             success: null as string | null,
             error: null as string | null,
@@ -28,8 +30,22 @@ vi.mock('@inertiajs/vue3', () => ({
         template:
             '<a :href="typeof href === \'string\' ? href : href?.url"><slot /></a>',
     },
+    router: {
+        reload: vi.fn(),
+    },
     usePage: () => pageState,
-    useForm: () => formState,
+    useForm: (initial: Record<string, unknown>) => {
+        const isPayForm = 'method' in initial;
+        const form = reactive({
+            ...initial,
+            errors: {} as Record<string, string>,
+            processing: false,
+            submit: isPayForm ? paySubmitMock : cancelSubmitMock,
+        });
+        formInstances.push(form);
+
+        return form;
+    },
 }));
 
 vi.mock('@/components/admin/ConfirmDialog.vue', () => ({
@@ -57,6 +73,13 @@ vi.mock('@/routes/showtimes', () => ({
 vi.mock('@/routes/bookings', () => ({
     cancel: (ulid: string) => ({
         url: `/bookings/${ulid}/cancel`,
+        method: 'post',
+    }),
+}));
+
+vi.mock('@/routes/bookings/payments', () => ({
+    store: (ulid: string) => ({
+        url: `/bookings/${ulid}/payments`,
         method: 'post',
     }),
 }));
@@ -104,11 +127,14 @@ function makeBooking(
 
 describe('customer/bookings/show', () => {
     beforeEach(() => {
-        submitMock.mockReset();
-        formState.processing = false;
+        cancelSubmitMock.mockReset();
+        paySubmitMock.mockReset();
+        formInstances.length = 0;
+        pageState.props.app.payment_simulation = true;
+        pageState.props.flash.error = null;
     });
 
-    it('renders formatted booking code, status badge, seats, and total for pending payment', () => {
+    it('renders formatted booking code, countdown, payment picker, and total for pending payment', () => {
         const wrapper = mount(BookingShowPage, {
             props: {
                 booking: makeBooking(),
@@ -122,8 +148,93 @@ describe('customer/bookings/show', () => {
         expect(wrapper.text()).toContain('A1');
         expect(wrapper.text()).toContain('A2');
         expect(wrapper.text()).toContain('Rp 90.000');
+        expect(wrapper.find('[role="timer"]').exists()).toBe(true);
+        expect(wrapper.text()).toContain('QRIS');
+        expect(wrapper.text()).toContain('E-Wallet');
+        expect(wrapper.text()).toContain('Virtual Account');
+        expect(wrapper.text()).toContain('Bayar Sekarang');
 
         wrapper.unmount();
+    });
+
+    it('submits payment with selected method and idempotency key, then rotates key on error', async () => {
+        const wrapper = mount(BookingShowPage, {
+            props: {
+                booking: makeBooking(),
+                seat_hold_minutes: 10,
+                server_now: '2026-12-20T06:00:00Z',
+            },
+        });
+
+        await wrapper.find('input[value="ewallet"]').trigger('change');
+        await wrapper.find('form').trigger('submit.prevent');
+
+        const payForm = formInstances.find((item) => 'method' in item)!;
+        const firstKey = String(payForm.idempotency_key);
+
+        expect(payForm.method).toBe('ewallet');
+        expect(firstKey).toMatch(/^[A-Za-z0-9-]{20,64}$/);
+        expect(paySubmitMock).toHaveBeenCalledWith(
+            {
+                url: '/bookings/01JFBOOKING00000000000001/payments',
+                method: 'post',
+            },
+            expect.objectContaining({ preserveScroll: true }),
+        );
+
+        const options = paySubmitMock.mock.calls[0][1] as {
+            onError: () => void;
+        };
+        options.onError();
+
+        expect(payForm.idempotency_key).not.toBe(firstKey);
+        wrapper.unmount();
+    });
+
+    it('shows resume payment copy when an actionable attempt exists and disables when simulation is off', () => {
+        const activeAttempt: CustomerPaymentAttempt = {
+            ulid: '01JFPAYMENT00000000000001',
+            method: 'virtual_account',
+            status: 'initiated',
+            amount: 90000,
+            expires_at: '2026-12-20T06:08:00Z',
+            completed_at: null,
+            gateway_reference: 'SIM-01JFPAYMENT00000000000001',
+            failure_reason: null,
+            is_actionable: true,
+        };
+
+        const wrapper = mount(BookingShowPage, {
+            props: {
+                booking: makeBooking(),
+                seat_hold_minutes: 10,
+                server_now: '2026-12-20T06:00:00Z',
+                active_payment: activeAttempt,
+            },
+        });
+
+        expect(wrapper.text()).toContain('Lanjutkan ke Pembayaran');
+        expect(wrapper.text()).toContain('SIM-01JFPAYMENT00000000000001');
+        wrapper.unmount();
+
+        pageState.props.app.payment_simulation = false;
+        const disabledWrapper = mount(BookingShowPage, {
+            props: {
+                booking: makeBooking(),
+                seat_hold_minutes: 10,
+                server_now: '2026-12-20T06:00:00Z',
+            },
+        });
+
+        expect(disabledWrapper.text()).toContain(
+            'Pembayaran belum tersedia saat ini.',
+        );
+        expect(
+            disabledWrapper
+                .find('button[type="submit"]')
+                .attributes('disabled'),
+        ).toBeDefined();
+        disabledWrapper.unmount();
     });
 
     it('opens confirm dialog and posts cancel route when confirmed', async () => {
@@ -147,7 +258,7 @@ describe('customer/bookings/show', () => {
 
         await wrapper.find('[data-test="confirm-cancel"]').trigger('click');
 
-        expect(submitMock).toHaveBeenCalledWith(
+        expect(cancelSubmitMock).toHaveBeenCalledWith(
             {
                 url: '/bookings/01JFBOOKING00000000000001/cancel',
                 method: 'post',

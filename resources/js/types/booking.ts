@@ -54,6 +54,22 @@ export type BookingStatus =
     | 'expired'
     | 'cancelled';
 
+export type PaymentMethod = 'qris' | 'ewallet' | 'virtual_account';
+
+export type PaymentStatus = 'initiated' | 'succeeded' | 'failed' | 'expired';
+
+export interface CustomerPaymentAttempt {
+    ulid: string;
+    method: PaymentMethod;
+    status: PaymentStatus;
+    amount: number;
+    expires_at: string;
+    completed_at: string | null;
+    gateway_reference: string | null;
+    failure_reason: string | null;
+    is_actionable: boolean;
+}
+
 export interface CustomerBooking {
     ulid: string;
     code: string;

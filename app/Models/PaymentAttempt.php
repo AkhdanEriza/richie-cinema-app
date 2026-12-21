@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\PaymentAttemptFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +44,23 @@ class PaymentAttempt extends Model
     public function uniqueIds(): array
     {
         return ['ulid'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'ulid';
+    }
+
+    /**
+     * @param  Builder<PaymentAttempt>  $query
+     * @return Builder<PaymentAttempt>
+     */
+    public function scopeOwnedBy(Builder $query, User $user): Builder
+    {
+        return $query->whereHas(
+            'booking',
+            static fn (Builder $bookingQuery): Builder => $bookingQuery->where('user_id', $user->id),
+        );
     }
 
     /**

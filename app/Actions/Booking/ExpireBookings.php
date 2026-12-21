@@ -156,38 +156,47 @@ final class ExpireBookings
         return true;
     }
 
-    private function expireAttempt(int $attemptId, CarbonImmutable $nowUtc): bool
+    public function expireAttempt(int $attemptId, ?CarbonImmutable $nowUtc = null): bool
     {
-        return DB::transaction(static function () use ($attemptId, $nowUtc): bool {
-            $attempt = PaymentAttempt::query()
-                ->whereKey($attemptId)
-                ->lockForUpdate()
-                ->first();
+        $now = ($nowUtc ?? CarbonImmutable::now('UTC'))->utc();
 
-            if (
-                $attempt === null
-                || $attempt->status !== PaymentStatus::Initiated
-                || $attempt->is_active !== 1
-                || $attempt->expires_at->gt($nowUtc)
-            ) {
-                return false;
-            }
+        if (DB::transactionLevel() > 0) {
+            return $this->expireSingleAttempt($attemptId, $now);
+        }
 
-            $affected = DB::table('payment_attempts')
-                ->where('id', $attemptId)
-                ->where('status', PaymentStatus::Initiated->value)
-                ->where('is_active', 1)
-                ->where('expires_at', '<=', $nowUtc)
-                ->update([
-                    'status' => PaymentStatus::Expired->value,
-                    'is_active' => null,
-                    'completed_at' => $nowUtc,
-                    'failure_reason' => 'attempt_expired',
-                    'updated_at' => $nowUtc,
-                ]);
+        return DB::transaction(fn (): bool => $this->expireSingleAttempt($attemptId, $now), 3);
+    }
 
-            return $affected === 1;
-        }, 3);
+    private function expireSingleAttempt(int $attemptId, CarbonImmutable $nowUtc): bool
+    {
+        $attempt = PaymentAttempt::query()
+            ->whereKey($attemptId)
+            ->lockForUpdate()
+            ->first();
+
+        if (
+            $attempt === null
+            || $attempt->status !== PaymentStatus::Initiated
+            || $attempt->is_active !== 1
+            || $attempt->expires_at->gt($nowUtc)
+        ) {
+            return false;
+        }
+
+        $affected = DB::table('payment_attempts')
+            ->where('id', $attemptId)
+            ->where('status', PaymentStatus::Initiated->value)
+            ->where('is_active', 1)
+            ->where('expires_at', '<=', $nowUtc)
+            ->update([
+                'status' => PaymentStatus::Expired->value,
+                'is_active' => null,
+                'completed_at' => $nowUtc,
+                'failure_reason' => 'attempt_expired',
+                'updated_at' => $nowUtc,
+            ]);
+
+        return $affected === 1;
     }
 
     private function recordHeartbeat(CarbonImmutable $nowUtc): void
