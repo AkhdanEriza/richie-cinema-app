@@ -39,6 +39,10 @@ Route::get('/showtimes/{showtime:ulid}', [ShowtimeController::class, 'show'])
     ->name('showtimes.show');
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy'])->group(function (): void {
+    Route::get('/bookings', [BookingController::class, 'index'])
+        ->middleware(['no-store', 'throttle:global'])
+        ->name('bookings.index');
+
     Route::post('/showtimes/{showtime:ulid}/bookings', [BookingController::class, 'store'])
         ->middleware(['verified', 'throttle:hold-seats'])
         ->name('bookings.store');

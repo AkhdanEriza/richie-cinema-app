@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Customer;
 use App\Actions\Booking\CancelBooking;
 use App\Actions\Booking\GetCustomerBooking;
 use App\Actions\Booking\HoldSeats;
+use App\Actions\Booking\ListCustomerBookings;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\BookingIndexRequest;
 use App\Http\Requests\Customer\HoldSeatsRequest;
 use App\Models\Booking;
 use App\Models\User;
@@ -20,6 +22,21 @@ use Inertia\Response;
 
 final class BookingController extends Controller
 {
+    public function index(
+        BookingIndexRequest $request,
+        ListCustomerBookings $listCustomerBookings,
+    ): Response {
+        Gate::authorize('viewAnyOwn', Booking::class);
+
+        $user = $request->user();
+        assert($user instanceof User);
+
+        /** @var array{status: string|null, page: int} $validated */
+        $validated = $request->validated();
+
+        return Inertia::render('customer/bookings/index', $listCustomerBookings->handle($user, $validated));
+    }
+
     public function store(
         HoldSeatsRequest $request,
         string $showtime,

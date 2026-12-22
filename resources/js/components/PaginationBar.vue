@@ -3,9 +3,15 @@ import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import type { PaginationMeta } from '@/types/catalog';
 
-const props = defineProps<{
-    meta: PaginationMeta;
-}>();
+const props = withDefaults(
+    defineProps<{
+        meta: PaginationMeta;
+        itemLabel?: string;
+    }>(),
+    {
+        itemLabel: 'film',
+    },
+);
 
 const emit = defineEmits<{
     change: [page: number];
@@ -39,7 +45,7 @@ const visiblePages = computed<number[]>(() => {
     >
         <p class="text-sm text-muted-foreground tabular-nums">
             Halaman {{ meta.page }} dari {{ meta.last_page }} ({{ meta.total }}
-            film)
+            {{ itemLabel }})
         </p>
 
         <div class="flex flex-wrap items-center gap-1.5">

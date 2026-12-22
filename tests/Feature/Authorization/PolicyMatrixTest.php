@@ -56,7 +56,7 @@ it('defines all contracted policy classes and abilities without blanket true stu
         SeatPolicy::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         PricingRulePolicy::class => ['viewAny', 'update'],
         ShowtimePolicy::class => ['view', 'create', 'update', 'delete'],
-        BookingPolicy::class => ['create', 'view', 'cancel'],
+        BookingPolicy::class => ['viewAnyOwn', 'create', 'view', 'cancel'],
         PaymentAttemptPolicy::class => ['create', 'view'],
         TicketPolicy::class => ['view', 'renderQr', 'validate'],
         TicketValidationPolicy::class => ['viewAny'],
@@ -169,7 +169,12 @@ it('enforces the authorization policy matrix across all roles and scopes', funct
         ->and($showtimePolicy->delete($customer, $showtimeOne))->toBeFalse();
 
     $bookingPolicy = new BookingPolicy;
-    expect($bookingPolicy->create($customer))->toBeTrue()
+    expect($bookingPolicy->viewAnyOwn($customer))->toBeTrue()
+        ->and($bookingPolicy->viewAnyOwn($unverifiedCustomer))->toBeTrue()
+        ->and($bookingPolicy->viewAnyOwn($superAdmin))->toBeFalse()
+        ->and($bookingPolicy->viewAnyOwn($cinemaAdmin))->toBeFalse()
+        ->and($bookingPolicy->viewAnyOwn($validator))->toBeFalse()
+        ->and($bookingPolicy->create($customer))->toBeTrue()
         ->and($bookingPolicy->create($unverifiedCustomer))->toBeFalse()
         ->and($bookingPolicy->create($superAdmin))->toBeFalse()
         ->and($bookingPolicy->view($customer, $bookingOwned))->toBeTrue()

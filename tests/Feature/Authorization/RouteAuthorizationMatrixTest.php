@@ -49,6 +49,12 @@ it('enforces route access matrix across roles, 2fa state, and password confirmat
 })->with([
     'guest home' => ['guest', 'GET', 'home', false, 200, null],
     'guest dashboard redirects to login' => ['guest', 'GET', 'dashboard', false, 302, 'login'],
+    'guest bookings index redirects to login' => ['guest', 'GET', 'bookings.index', false, 302, 'login'],
+    'unverified customer bookings index ok' => ['unverified_customer', 'GET', 'bookings.index', false, 200, null],
+    'customer bookings index ok' => ['customer', 'GET', 'bookings.index', false, 200, null],
+    'validator bookings index forbidden' => ['validator', 'GET', 'bookings.index', false, 403, null],
+    'cinema admin assigned with 2fa bookings index forbidden' => ['cinema_admin_assigned_2fa', 'GET', 'bookings.index', false, 403, null],
+    'super admin with 2fa bookings index forbidden' => ['super_admin_2fa', 'GET', 'bookings.index', false, 403, null],
     'guest profile redirects to login' => ['guest', 'GET', 'settings.profile.edit', false, 302, 'login'],
     'guest admin reset-2fa redirects to login' => ['guest', 'POST', 'admin.staff.reset-2fa', false, 302, 'login'],
     'guest admin dashboard redirects to login' => ['guest', 'GET', 'admin.dashboard', false, 302, 'login'],
