@@ -90,4 +90,5 @@ Route::post('/csp-report', CspReportController::class)
 
 require __DIR__.'/auth.php';
 require __DIR__.'/settings.php';
+require __DIR__.'/validator.php';
 require __DIR__.'/admin.php';
