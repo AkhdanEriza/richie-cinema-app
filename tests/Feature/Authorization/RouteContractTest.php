@@ -40,6 +40,9 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'gateway.simulated.store' => ['method' => 'POST', 'uri' => 'simulated-gateway/{payment:ulid}'],
         'tickets.show' => ['method' => 'GET|HEAD', 'uri' => 'tickets/{ticket:ulid}'],
         'tickets.qr' => ['method' => 'GET|HEAD', 'uri' => 'tickets/{ticket:ulid}/qr.svg'],
+        'validator.dashboard' => ['method' => 'GET|HEAD', 'uri' => 'validator'],
+        'validator.validations.store' => ['method' => 'POST', 'uri' => 'validator/validations'],
+        'validator.history' => ['method' => 'GET|HEAD', 'uri' => 'validator/history'],
         'webhooks.payments.simulated' => ['method' => 'POST', 'uri' => 'webhooks/payments/simulated'],
         'dashboard' => ['method' => 'GET|HEAD', 'uri' => 'dashboard'],
         'login' => ['method' => 'GET|HEAD', 'uri' => 'login'],
@@ -367,6 +370,35 @@ it('enforces contracted middleware stacks on account and admin routes', function
         ->toContain('auth')
         ->toContain('account.not-locked')
         ->toContain('session.policy')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
+
+    $validatorDashboard = $routes->getByName('validator.dashboard');
+    $validatorStore = $routes->getByName('validator.validations.store');
+    $validatorHistory = $routes->getByName('validator.history');
+    assert($validatorDashboard instanceof RoutingRoute && $validatorStore instanceof RoutingRoute && $validatorHistory instanceof RoutingRoute);
+
+    expect($validatorDashboard->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:validator')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
+
+    expect($validatorStore->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:validator')
+        ->toContain('no-store')
+        ->toContain('throttle:validate-ticket');
+
+    expect($validatorHistory->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:validator')
         ->toContain('no-store')
         ->toContain('throttle:global');
 })->group('T-RT-04');

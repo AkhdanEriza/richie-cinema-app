@@ -6,9 +6,11 @@ namespace App\Support;
 
 use App\Enums\AuditCategory;
 use App\Models\User;
+use App\Rules\TicketCode;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
@@ -255,7 +257,24 @@ final class RateLimitCatalog
 
         RateLimiter::for('payment-status', fn (Request $request): Limit => Limit::perMinute(40)->by('payment-status|'.self::actorKey($request)));
 
-        RateLimiter::for('validate-ticket', fn (Request $request): Limit => Limit::perMinute(30)->by('validate-ticket|'.self::actorKey($request)));
+        RateLimiter::for('validate-ticket', function (Request $request): array {
+            $actorKey = self::actorKey($request);
+            $limits = [
+                Limit::perMinute(30)->by('validate-ticket|'.$actorKey),
+            ];
+
+            $normalized = InputNormalizer::ticketInput($request->input('value'));
+
+            if ($normalized !== null && TicketCode::isValid($normalized)) {
+                $manualFailLimit = max(1, (int) config('richie_cinema.ticket_manual_fail_limit_per_minute', 10));
+
+                $limits[] = Limit::perMinute($manualFailLimit)
+                    ->by('validate-ticket-manual-fail|'.$actorKey)
+                    ->after(static fn (Response $response): bool => Context::pullHidden('_richie_manual_code_not_found') === true);
+            }
+
+            return $limits;
+        });
 
         RateLimiter::for('search', fn (Request $request): Limit => Limit::perMinute(60)->by('search|'.(string) $request->ip()));
     }
