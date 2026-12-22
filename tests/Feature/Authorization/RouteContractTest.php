@@ -78,6 +78,8 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
         'admin.dashboard' => ['method' => 'GET|HEAD', 'uri' => 'admin'],
         'admin.audit-logs.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/audit-logs'],
+        'admin.bookings.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/bookings'],
+        'admin.bookings.show' => ['method' => 'GET|HEAD', 'uri' => 'admin/bookings/{booking}'],
         'admin.reports.sales' => ['method' => 'GET|HEAD', 'uri' => 'admin/reports/sales'],
         'admin.reports.sales.export' => ['method' => 'GET|HEAD', 'uri' => 'admin/reports/sales/export'],
         'admin.films.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/films'],
@@ -406,7 +408,27 @@ it('enforces contracted middleware stacks on account and admin routes', function
 
     $reportsSales = $routes->getByName('admin.reports.sales');
     $reportsExport = $routes->getByName('admin.reports.sales.export');
-    assert($reportsSales instanceof RoutingRoute && $reportsExport instanceof RoutingRoute);
+    $adminBookingsIndex = $routes->getByName('admin.bookings.index');
+    $adminBookingsShow = $routes->getByName('admin.bookings.show');
+    assert($reportsSales instanceof RoutingRoute && $reportsExport instanceof RoutingRoute && $adminBookingsIndex instanceof RoutingRoute && $adminBookingsShow instanceof RoutingRoute);
+
+    expect($adminBookingsIndex->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:cinema_admin,super_admin')
+        ->toContain('two-factor.required')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
+
+    expect($adminBookingsShow->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:cinema_admin,super_admin')
+        ->toContain('two-factor.required')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
 
     expect($reportsSales->gatherMiddleware())
         ->toContain('auth')

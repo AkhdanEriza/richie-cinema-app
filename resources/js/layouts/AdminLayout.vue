@@ -14,6 +14,7 @@ import {
     Menu,
     PanelLeftClose,
     PanelLeftOpen,
+    ReceiptText,
     Settings,
     ShieldCheck,
     SlidersHorizontal,
@@ -34,6 +35,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { home, logout } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as adminAuditLogsIndex } from '@/routes/admin/audit-logs';
+import { index as adminBookingsIndex } from '@/routes/admin/bookings';
 import { index as adminCinemasIndex } from '@/routes/admin/cinemas';
 import { show as adminConfigShow } from '@/routes/admin/config';
 import { index as adminCustomersIndex } from '@/routes/admin/customers';
@@ -81,6 +83,12 @@ const operationalNavItems = computed(() => [
         href: adminDashboard(),
         active: isCurrentUrl(adminDashboard()),
         icon: LayoutDashboard,
+    },
+    {
+        label: 'Pesanan',
+        href: adminBookingsIndex(),
+        active: isCurrentOrParentUrl(adminBookingsIndex()),
+        icon: ReceiptText,
     },
     {
         label: 'Laporan Penjualan',

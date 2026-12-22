@@ -9,3 +9,6 @@ c7981d5014fab9103cafe275fb13be43ef751f63:tests/Feature/Security/RateLimitCatalog
 c7981d5014fab9103cafe275fb13be43ef751f63:tests/Feature/Security/RateLimitCatalogTest.php:generic-api-key:138
 c7981d5014fab9103cafe275fb13be43ef751f63:tests/Feature/Security/RateLimitCatalogTest.php:generic-api-key:146
 c7981d5014fab9103cafe275fb13be43ef751f63:tests/Feature/Security/RateLimitCatalogTest.php:generic-api-key:147
+
+# False positive: fictional idempotency_key canary fixture for admin booking redaction test (T-AD-19)
+0487f05b5a12cde11f2b55c13180c2a908c8e40a:tests/Feature/Admin/BookingAdminHttpTest.php:generic-api-key:51

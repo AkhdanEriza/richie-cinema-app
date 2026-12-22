@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\CinemaController;
 use App\Http\Controllers\Admin\ConfigController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -32,6 +33,14 @@ Route::prefix('admin')
         Route::get('audit-logs', [AuditLogController::class, 'index'])
             ->middleware('throttle:global')
             ->name('admin.audit-logs.index');
+
+        Route::get('bookings', [BookingController::class, 'index'])
+            ->middleware('throttle:global')
+            ->name('admin.bookings.index');
+
+        Route::get('bookings/{booking}', [BookingController::class, 'show'])
+            ->middleware('throttle:global')
+            ->name('admin.bookings.show');
 
         Route::get('reports/sales', [ReportController::class, 'sales'])
             ->middleware('throttle:global')
