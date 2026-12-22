@@ -68,6 +68,43 @@ export interface CustomerTicketSummary {
     used_at: string | null;
 }
 
+export interface CustomerTicketDetail {
+    ulid: string;
+    code: string;
+    seat_label: string;
+    status: TicketStatus;
+    used_at: string | null;
+    validation_window_before_minutes: number;
+    validation_window_starts_at: string;
+    validation_window_ends_at: string;
+    booking: {
+        ulid: string;
+        code: string;
+        paid_at: string | null;
+    };
+    showtime: {
+        ulid: string;
+        starts_at: string;
+        ends_at: string;
+        film: {
+            slug: string;
+            title: string;
+            age_rating: AgeRating;
+            duration_minutes: number;
+            poster_url: string | null;
+        };
+        cinema: {
+            slug: string;
+            name: string;
+            city: string;
+        };
+        studio: {
+            name: string;
+            type: StudioType;
+        };
+    };
+}
+
 export interface CustomerPaymentAttempt {
     ulid: string;
     method: PaymentMethod;

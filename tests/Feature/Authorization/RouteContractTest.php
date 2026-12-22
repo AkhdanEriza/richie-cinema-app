@@ -37,6 +37,8 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'bookings.payments.show' => ['method' => 'GET|HEAD', 'uri' => 'bookings/{booking:ulid}/payments/{payment:ulid}'],
         'gateway.simulated.show' => ['method' => 'GET|HEAD', 'uri' => 'simulated-gateway/{payment:ulid}'],
         'gateway.simulated.store' => ['method' => 'POST', 'uri' => 'simulated-gateway/{payment:ulid}'],
+        'tickets.show' => ['method' => 'GET|HEAD', 'uri' => 'tickets/{ticket:ulid}'],
+        'tickets.qr' => ['method' => 'GET|HEAD', 'uri' => 'tickets/{ticket:ulid}/qr.svg'],
         'webhooks.payments.simulated' => ['method' => 'POST', 'uri' => 'webhooks/payments/simulated'],
         'dashboard' => ['method' => 'GET|HEAD', 'uri' => 'dashboard'],
         'login' => ['method' => 'GET|HEAD', 'uri' => 'login'],
@@ -340,10 +342,28 @@ it('enforces contracted middleware stacks on account and admin routes', function
         ->toContain('throttle:webhook')
         ->not->toContain('web')
         ->not->toContain('Illuminate\Session\Middleware\StartSession');
+
+    $ticketsShow = $routes->getByName('tickets.show');
+    $ticketsQr = $routes->getByName('tickets.qr');
+    assert($ticketsShow instanceof RoutingRoute && $ticketsQr instanceof RoutingRoute);
+
+    expect($ticketsShow->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
+
+    expect($ticketsQr->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {
-    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime', 'showtime:ulid', 'booking', 'booking:ulid', 'payment', 'payment:ulid'];
+    $allowedPlaceholders = ['token', 'ulid', 'hash', 'user:ulid', 'user', 'film', 'film:slug', 'cinema', 'cinema:slug', 'studio', 'showtime', 'showtime:ulid', 'booking', 'booking:ulid', 'payment', 'payment:ulid', 'ticket', 'ticket:ulid'];
 
     /** @var list<RoutingRoute> $routes */
     $routes = iterator_to_array(Route::getRoutes()->getIterator());

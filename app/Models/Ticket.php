@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,21 @@ class Ticket extends Model
     public function getRouteKeyName(): string
     {
         return 'ulid';
+    }
+
+    /**
+     * @param  Builder<Ticket>  $query
+     * @return Builder<Ticket>
+     */
+    public function scopeOwnedBy(Builder $query, User $user): Builder
+    {
+        return $query->whereHas(
+            'bookingSeat',
+            static fn (Builder $bookingSeatQuery): Builder => $bookingSeatQuery->whereHas(
+                'booking',
+                static fn (Builder $bookingQuery): Builder => $bookingQuery->where('user_id', $user->id),
+            ),
+        );
     }
 
     /**

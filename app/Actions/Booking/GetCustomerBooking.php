@@ -26,6 +26,7 @@ final class GetCustomerBooking
      * @return array{
      *     booking: array<string, mixed>,
      *     seat_hold_minutes: int,
+     *     ticket_validation_window_before_minutes: int,
      *     active_payment: array<string, mixed>|null,
      *     payment_methods: list<string>,
      *     tickets: list<array{ulid: string, code: string, seat_label: string, status: string, used_at: string|null}>,
@@ -158,6 +159,7 @@ final class GetCustomerBooking
         return [
             'booking' => BookingResource::format($booking, $nowUtc),
             'seat_hold_minutes' => (int) config('richie_cinema.seat_hold_minutes', 10),
+            'ticket_validation_window_before_minutes' => (int) config('richie_cinema.ticket_validation_window_before_minutes', 60),
             'active_payment' => $activeAttempt !== null ? PaymentAttemptResource::format($activeAttempt, $nowUtc) : null,
             'payment_methods' => array_map(
                 static fn (PaymentMethod $method): string => $method->value,
