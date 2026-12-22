@@ -45,10 +45,12 @@ it('masks customer name and omits email and QR data when cinema admin views book
         'code' => 'WXYZ6789',
     ]);
 
+    $idempotencyCanary = 'idem-booking-'.str_repeat('a', 12);
+
     $payment = new PaymentAttempt;
     $payment->forceFill([
         'booking_id' => $bookingA->id,
-        'idempotency_key' => 'idem-key-never-leak-12345',
+        'idempotency_key' => $idempotencyCanary,
         'method' => PaymentMethod::Ewallet,
         'status' => PaymentStatus::Failed,
         'amount' => $bookingA->total_amount,
@@ -112,7 +114,7 @@ it('masks customer name and omits email and QR data when cinema admin views book
     expect((string) $showResponse->getContent())
         ->not->toContain('Ahmad Santoso')
         ->not->toContain('ahmad.rahasia@example.com')
-        ->not->toContain('idem-key-never-leak-12345')
+        ->not->toContain($idempotencyCanary)
         ->not->toContain('gw-ref-never-leak')
         ->not->toContain('TKTSECRETX')
         ->not->toContain('qr.svg');
