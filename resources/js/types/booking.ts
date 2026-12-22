@@ -117,6 +117,10 @@ export interface CustomerPaymentAttempt {
     is_actionable: boolean;
 }
 
+export interface CustomerBookingIndexFilters {
+    status: BookingStatus | null;
+}
+
 export interface CustomerBooking {
     ulid: string;
     code: string;

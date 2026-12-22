@@ -23,6 +23,7 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 
 vi.mock('@/routes/bookings', () => ({
+    index: () => ({ url: '/bookings' }),
     show: (ulid: string) => ({ url: `/bookings/${ulid}` }),
 }));
 
@@ -139,6 +140,12 @@ describe('customer/bookings/payment-status', () => {
         expect(wrapper.text()).toContain(
             'Pembayaran kamu belum terkonfirmasi. Coba cek di Pesanan Saya, ya.',
         );
+        expect(
+            wrapper
+                .findAll('a')
+                .find((link) => link.text().includes('Buka Pesanan Saya'))
+                ?.attributes('href'),
+        ).toBe('/bookings');
 
         const retryButton = wrapper
             .findAll('button')

@@ -30,6 +30,7 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'cinemas.index' => ['method' => 'GET|HEAD', 'uri' => 'cinemas'],
         'cinemas.show' => ['method' => 'GET|HEAD', 'uri' => 'cinemas/{cinema:slug}'],
         'showtimes.show' => ['method' => 'GET|HEAD', 'uri' => 'showtimes/{showtime:ulid}'],
+        'bookings.index' => ['method' => 'GET|HEAD', 'uri' => 'bookings'],
         'bookings.store' => ['method' => 'POST', 'uri' => 'showtimes/{showtime:ulid}/bookings'],
         'bookings.show' => ['method' => 'GET|HEAD', 'uri' => 'bookings/{booking:ulid}'],
         'bookings.cancel' => ['method' => 'POST', 'uri' => 'bookings/{booking:ulid}/cancel'],
@@ -272,10 +273,18 @@ it('enforces contracted middleware stacks on account and admin routes', function
     expect($passwordEdit->gatherMiddleware())->toContain('password.confirm')
         ->and($passwordUpdate->gatherMiddleware())->toContain('password.confirm');
 
+    $bookingsIndex = $routes->getByName('bookings.index');
     $bookingsStore = $routes->getByName('bookings.store');
     $bookingsShow = $routes->getByName('bookings.show');
     $bookingsCancel = $routes->getByName('bookings.cancel');
-    assert($bookingsStore instanceof RoutingRoute && $bookingsShow instanceof RoutingRoute && $bookingsCancel instanceof RoutingRoute);
+    assert($bookingsIndex instanceof RoutingRoute && $bookingsStore instanceof RoutingRoute && $bookingsShow instanceof RoutingRoute && $bookingsCancel instanceof RoutingRoute);
+
+    expect($bookingsIndex->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
 
     expect($bookingsStore->gatherMiddleware())
         ->toContain('auth')

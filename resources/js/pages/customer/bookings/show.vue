@@ -25,9 +25,12 @@ import {
 } from '@/composables/useFormatters';
 import { useIdempotencyKey } from '@/composables/useIdempotencyKey';
 import { home } from '@/routes';
-import { cancel as bookingsCancel } from '@/routes/bookings';
+import {
+    cancel as bookingsCancel,
+    index as bookingsIndex,
+} from '@/routes/bookings';
 import { store as paymentsStore } from '@/routes/bookings/payments';
-import { index as filmsIndex, show as filmShow } from '@/routes/films';
+import { index as filmsIndex } from '@/routes/films';
 import { show as showtimeShow } from '@/routes/showtimes';
 import type {
     CustomerBooking,
@@ -228,22 +231,15 @@ function submitCancel(): void {
             </Link>
             <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
             <Link
-                :href="filmsIndex()"
+                :href="bookingsIndex()"
                 class="inline-flex min-h-11 items-center hover:text-primary"
             >
-                Daftar Film
+                Pesanan Saya
             </Link>
-            <template v-if="booking.showtime.film.slug">
-                <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
-                <Link
-                    :href="filmShow(booking.showtime.film.slug)"
-                    class="inline-flex min-h-11 items-center hover:text-primary"
-                >
-                    {{ booking.showtime.film.title }}
-                </Link>
-            </template>
             <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
-            <span class="font-semibold text-foreground">Pesanan</span>
+            <span class="font-semibold text-foreground">
+                Pesanan {{ formattedCode }}
+            </span>
         </nav>
 
         <FlashMessages />
@@ -602,6 +598,12 @@ function submitCancel(): void {
                         class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)]"
                     >
                         Jelajahi Film
+                    </Link>
+                    <Link
+                        :href="bookingsIndex()"
+                        class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border/60 bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                    >
+                        Lihat Semua Pesanan
                     </Link>
                 </template>
             </aside>

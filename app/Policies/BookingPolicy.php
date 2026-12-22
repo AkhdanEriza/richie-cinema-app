@@ -13,6 +13,11 @@ final class BookingPolicy
 {
     use ChecksAuthorizationScope;
 
+    public function viewAnyOwn(User $user): bool
+    {
+        return $user->role === UserRole::Customer;
+    }
+
     public function create(User $user): bool
     {
         return $user->role === UserRole::Customer && $user->hasVerifiedEmail();
