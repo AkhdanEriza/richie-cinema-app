@@ -78,6 +78,8 @@ it('matches the contracted MVP route list with no unlisted or post-MVP routes', 
         'invitations.accept.store' => ['method' => 'POST', 'uri' => 'invitations/{user:ulid}/accept'],
         'admin.dashboard' => ['method' => 'GET|HEAD', 'uri' => 'admin'],
         'admin.audit-logs.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/audit-logs'],
+        'admin.reports.sales' => ['method' => 'GET|HEAD', 'uri' => 'admin/reports/sales'],
+        'admin.reports.sales.export' => ['method' => 'GET|HEAD', 'uri' => 'admin/reports/sales/export'],
         'admin.films.index' => ['method' => 'GET|HEAD', 'uri' => 'admin/films'],
         'admin.films.create' => ['method' => 'GET|HEAD', 'uri' => 'admin/films/create'],
         'admin.films.store' => ['method' => 'POST', 'uri' => 'admin/films'],
@@ -401,6 +403,28 @@ it('enforces contracted middleware stacks on account and admin routes', function
         ->toContain('role:validator')
         ->toContain('no-store')
         ->toContain('throttle:global');
+
+    $reportsSales = $routes->getByName('admin.reports.sales');
+    $reportsExport = $routes->getByName('admin.reports.sales.export');
+    assert($reportsSales instanceof RoutingRoute && $reportsExport instanceof RoutingRoute);
+
+    expect($reportsSales->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:cinema_admin,super_admin')
+        ->toContain('two-factor.required')
+        ->toContain('no-store')
+        ->toContain('throttle:global');
+
+    expect($reportsExport->gatherMiddleware())
+        ->toContain('auth')
+        ->toContain('account.not-locked')
+        ->toContain('session.policy')
+        ->toContain('role:cinema_admin,super_admin')
+        ->toContain('two-factor.required')
+        ->toContain('no-store')
+        ->toContain('throttle:export');
 })->group('T-RT-04');
 
 it('forbids sequential id route parameters across all routes', function (): void {

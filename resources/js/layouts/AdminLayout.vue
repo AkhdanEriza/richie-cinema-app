@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Armchair,
     Banknote,
+    BarChart3,
     Building2,
     CalendarClock,
     Clapperboard,
@@ -38,6 +39,7 @@ import { show as adminConfigShow } from '@/routes/admin/config';
 import { index as adminCustomersIndex } from '@/routes/admin/customers';
 import { index as adminFilmsIndex } from '@/routes/admin/films';
 import { index as adminPricingRulesIndex } from '@/routes/admin/pricing-rules';
+import { sales as adminReportsSales } from '@/routes/admin/reports';
 import { index as adminShowtimesIndex } from '@/routes/admin/showtimes';
 import { index as adminStaffIndex } from '@/routes/admin/staff';
 import { index as adminStudiosIndex } from '@/routes/admin/studios';
@@ -79,6 +81,12 @@ const operationalNavItems = computed(() => [
         href: adminDashboard(),
         active: isCurrentUrl(adminDashboard()),
         icon: LayoutDashboard,
+    },
+    {
+        label: 'Laporan Penjualan',
+        href: adminReportsSales(),
+        active: isCurrentOrParentUrl(adminReportsSales()),
+        icon: BarChart3,
     },
 ]);
 

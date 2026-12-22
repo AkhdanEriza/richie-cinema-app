@@ -357,3 +357,107 @@ export interface AdminDashboardAlerts {
     late_success_anomalies_7d: number;
     failed_logins_24h: number;
 }
+
+export type AdminSalesReportView =
+    | 'summary'
+    | 'films'
+    | 'cinemas'
+    | 'showtimes';
+
+export interface AdminSalesReportFilters {
+    from: string;
+    to: string;
+    cinema: string | null;
+    film: string | null;
+    studio_type: StudioType | null;
+    sort: string;
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminSalesReportFilmOption {
+    slug: string;
+    title: string;
+    is_deleted: boolean;
+}
+
+export interface AdminSalesReportStudioTypeOption {
+    value: StudioType;
+    label: string;
+}
+
+export interface AdminSalesReportOptions {
+    cinemas: AdminCinemaOption[];
+    films: AdminSalesReportFilmOption[];
+    studio_types: AdminSalesReportStudioTypeOption[];
+}
+
+export interface AdminSalesReportSummary {
+    revenue: number;
+    tickets_sold: number;
+    paid_orders: number;
+    average_order_value: number;
+    total_sold_showtimes: number;
+    total_capacity: number;
+    occupancy_percent: number;
+    payment_conversion_percent: number | null;
+    conversion_paid_count: number;
+    conversion_finalized_count: number;
+    attendance_rate_percent: number | null;
+    used_tickets: number;
+    issued_tickets: number;
+}
+
+export interface AdminSalesReportDailyPoint {
+    day: string;
+    revenue: number;
+    tickets: number;
+    orders: number;
+}
+
+export interface AdminSalesReportFilmRow {
+    slug: string;
+    title: string;
+    is_deleted: boolean;
+    showtimes_count: number;
+    tickets: number;
+    orders: number;
+    revenue: number;
+    sold_showtimes: number;
+    capacity: number;
+    occupancy_percent: number;
+}
+
+export interface AdminSalesReportCinemaRow {
+    slug: string;
+    name: string;
+    showtimes_count: number;
+    tickets: number;
+    orders: number;
+    revenue: number;
+    sold_showtimes: number;
+    capacity: number;
+    occupancy_percent: number;
+}
+
+export interface AdminSalesReportShowtimeRow {
+    ulid: string;
+    starts_at: string;
+    showtime_is_deleted: boolean;
+    film_slug: string;
+    film_title: string;
+    film_is_deleted: boolean;
+    studio_name: string;
+    studio_type: StudioType;
+    cinema_slug: string;
+    cinema_name: string;
+    capacity: number;
+    sold: number;
+    occupancy_percent: number;
+    revenue: number;
+}
+
+export interface AdminSalesReportShowtimePagination {
+    data: AdminSalesReportShowtimeRow[];
+    meta: PaginationMeta;
+}

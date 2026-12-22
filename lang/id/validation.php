@@ -178,6 +178,7 @@ return [
         'reason' => 'alasan',
         'from' => 'tanggal mulai',
         'to' => 'tanggal selesai',
+        'view' => 'tampilan',
         'category' => 'kategori',
         'event' => 'peristiwa',
         'actor' => 'aktor',
