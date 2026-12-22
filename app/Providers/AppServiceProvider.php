@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PaymentGateway;
+use App\Contracts\QrRenderer;
 use App\Contracts\TicketTokenSigner;
 use App\Contracts\WebhookVerifier;
 use App\Infrastructure\Payments\HmacWebhookVerifier;
 use App\Infrastructure\Payments\SimulatedPaymentGateway;
 use App\Infrastructure\Tickets\HmacTicketTokenSigner;
+use App\Infrastructure\Tickets\SvgQrRenderer;
 use App\Logging\LogRedactor;
 use App\Models\AuditLog;
 use App\Models\Cinema;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PaymentGateway::class, SimulatedPaymentGateway::class);
         $this->app->bind(WebhookVerifier::class, HmacWebhookVerifier::class);
         $this->app->bind(TicketTokenSigner::class, HmacTicketTokenSigner::class);
+        $this->app->bind(QrRenderer::class, SvgQrRenderer::class);
     }
 
     /**
