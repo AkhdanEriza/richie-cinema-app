@@ -71,6 +71,7 @@ vi.mock('@/routes/showtimes', () => ({
 }));
 
 vi.mock('@/routes/bookings', () => ({
+    index: () => ({ url: '/bookings', method: 'get' }),
     cancel: (ulid: string) => ({
         url: `/bookings/${ulid}/cancel`,
         method: 'post',
@@ -144,6 +145,12 @@ describe('customer/bookings/show', () => {
         });
 
         expect(wrapper.text()).toContain('ABCD 2345');
+        expect(
+            wrapper
+                .findAll('a')
+                .find((link) => link.text().includes('Pesanan Saya'))
+                ?.attributes('href'),
+        ).toBe('/bookings');
         expect(wrapper.text()).toContain('Menunggu pembayaran');
         expect(wrapper.text()).toContain('A1');
         expect(wrapper.text()).toContain('A2');

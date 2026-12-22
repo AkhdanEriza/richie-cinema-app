@@ -6,11 +6,13 @@ import {
     Film as FilmIcon,
     Home,
     Search,
+    Ticket,
 } from '@lucide/vue';
 import { computed, nextTick, onUnmounted, ref } from 'vue';
 import DemoBanner from '@/components/DemoBanner.vue';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { dashboard, home, login, register } from '@/routes';
+import { index as bookingsIndex } from '@/routes/bookings';
 import { index as cinemasIndex } from '@/routes/cinemas';
 import { index as filmsIndex } from '@/routes/films';
 
@@ -40,26 +42,41 @@ function submitHeaderSearch(): void {
     );
 }
 
-const navItems = computed(() => [
-    {
-        label: 'Beranda',
-        href: home(),
-        active: isCurrentUrl(home()),
-        icon: Home,
-    },
-    {
-        label: 'Film',
-        href: filmsIndex(),
-        active: isCurrentOrParentUrl(filmsIndex()),
-        icon: FilmIcon,
-    },
-    {
-        label: 'Bioskop',
-        href: cinemasIndex(),
-        active: isCurrentOrParentUrl(cinemasIndex()),
-        icon: Building2,
-    },
-]);
+const navItems = computed(() => {
+    const items = [
+        {
+            label: 'Beranda',
+            href: home(),
+            active: isCurrentUrl(home()),
+            icon: Home,
+        },
+        {
+            label: 'Film',
+            href: filmsIndex(),
+            active: isCurrentOrParentUrl(filmsIndex()),
+            icon: FilmIcon,
+        },
+        {
+            label: 'Bioskop',
+            href: cinemasIndex(),
+            active: isCurrentOrParentUrl(cinemasIndex()),
+            icon: Building2,
+        },
+    ];
+
+    if (authUser.value?.role === 'customer') {
+        items.push({
+            label: 'Pesanan',
+            href: bookingsIndex(),
+            active:
+                isCurrentOrParentUrl(bookingsIndex()) ||
+                page.url.startsWith('/tickets'),
+            icon: Ticket,
+        });
+    }
+
+    return items;
+});
 </script>
 
 <template>
@@ -228,6 +245,13 @@ const navItems = computed(() => [
                     >
                         Daftar Bioskop
                     </Link>
+                    <Link
+                        v-if="authUser?.role === 'customer'"
+                        :href="bookingsIndex()"
+                        class="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-semibold text-foreground hover:text-primary"
+                    >
+                        Pesanan Saya
+                    </Link>
                 </nav>
             </div>
         </footer>
@@ -236,7 +260,13 @@ const navItems = computed(() => [
             aria-label="Navigasi seluler"
             class="fixed inset-x-0 bottom-0 z-40 border-t border-border/40 bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-            <div class="grid grid-cols-3">
+            <div
+                :class="
+                    navItems.length === 4
+                        ? 'grid grid-cols-4'
+                        : 'grid grid-cols-3'
+                "
+            >
                 <Link
                     v-for="item in navItems"
                     :key="item.label"

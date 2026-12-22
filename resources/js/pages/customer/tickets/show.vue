@@ -5,7 +5,10 @@ import { computed } from 'vue';
 import FlashMessages from '@/components/admin/FlashMessages.vue';
 import TicketCard from '@/components/booking/TicketCard.vue';
 import { home } from '@/routes';
-import { show as bookingsShow } from '@/routes/bookings';
+import {
+    index as bookingsIndex,
+    show as bookingsShow,
+} from '@/routes/bookings';
 import { index as filmsIndex } from '@/routes/films';
 import type { CustomerTicketDetail } from '@/types/booking';
 
@@ -39,6 +42,13 @@ const formattedBookingCode = computed(() =>
                 class="inline-flex min-h-11 items-center hover:text-primary"
             >
                 Beranda
+            </Link>
+            <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
+            <Link
+                :href="bookingsIndex()"
+                class="inline-flex min-h-11 items-center hover:text-primary"
+            >
+                Pesanan Saya
             </Link>
             <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
             <Link

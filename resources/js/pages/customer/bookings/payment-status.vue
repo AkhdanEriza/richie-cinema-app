@@ -9,7 +9,10 @@ import {
     formatStudioType,
 } from '@/composables/useFormatters';
 import { usePolling } from '@/composables/usePolling';
-import { show as bookingsShow } from '@/routes/bookings';
+import {
+    index as bookingsIndex,
+    show as bookingsShow,
+} from '@/routes/bookings';
 import type { CustomerBooking, CustomerPaymentAttempt } from '@/types/booking';
 
 const props = withDefaults(
@@ -253,6 +256,14 @@ onBeforeUnmount(() => {
                 >
                     <ArrowLeft class="size-4 shrink-0" aria-hidden="true" />
                     <span>Lihat Detail Pesanan</span>
+                </Link>
+
+                <Link
+                    v-if="isTimedOut"
+                    :href="bookingsIndex()"
+                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border/60 bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-[var(--surface)] sm:w-auto"
+                >
+                    Buka Pesanan Saya
                 </Link>
             </div>
         </section>
