@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\CustomerLockController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FilmController;
 use App\Http\Controllers\Admin\PricingRuleController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ShowtimeController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffInvitationController;
@@ -30,6 +32,14 @@ Route::prefix('admin')
         Route::get('audit-logs', [AuditLogController::class, 'index'])
             ->middleware('throttle:global')
             ->name('admin.audit-logs.index');
+
+        Route::get('reports/sales', [ReportController::class, 'sales'])
+            ->middleware('throttle:global')
+            ->name('admin.reports.sales');
+
+        Route::get('reports/sales/export', ReportExportController::class)
+            ->middleware('throttle:export')
+            ->name('admin.reports.sales.export');
 
         Route::get('films', [FilmController::class, 'index'])
             ->middleware('throttle:global')
