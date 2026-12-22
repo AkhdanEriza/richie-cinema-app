@@ -3,13 +3,11 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     Building2,
     Calendar,
-    CheckCheck,
     CheckCircle2,
     ChevronRight,
     Clock,
     Hourglass,
     Loader2,
-    Ticket as TicketIcon,
     XCircle,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -17,6 +15,7 @@ import ConfirmDialog from '@/components/admin/ConfirmDialog.vue';
 import FlashMessages from '@/components/admin/FlashMessages.vue';
 import CountdownTimer from '@/components/booking/CountdownTimer.vue';
 import PaymentMethodPicker from '@/components/booking/PaymentMethodPicker.vue';
+import TicketCard from '@/components/booking/TicketCard.vue';
 import DateTimeWib from '@/components/DateTimeWib.vue';
 import MoneyText from '@/components/MoneyText.vue';
 import {
@@ -41,12 +40,14 @@ const props = withDefaults(
     defineProps<{
         booking: CustomerBooking;
         seat_hold_minutes: number;
+        ticket_validation_window_before_minutes?: number;
         server_now: string;
         active_payment?: CustomerPaymentAttempt | null;
         payment_methods?: PaymentMethod[];
         tickets?: CustomerTicketSummary[];
     }>(),
     {
+        ticket_validation_window_before_minutes: 60,
         active_payment: null,
         payment_methods: () => ['qris', 'ewallet', 'virtual_account'],
         tickets: () => [],
@@ -165,10 +166,6 @@ watch(
         isCountdownExpired.value = false;
     },
 );
-
-function formatTicketCode(code: string): string {
-    return code.replace(/^(.{5})(.+)$/, '$1 $2');
-}
 
 function rotateIdempotencyKey(): void {
     payForm.idempotency_key = refreshIdempotencyKey();
@@ -406,63 +403,41 @@ function submitCancel(): void {
 
                 <div
                     v-if="booking.status === 'paid' && tickets.length > 0"
-                    class="space-y-3 border-t border-border/30 pt-4"
+                    class="space-y-4 border-t border-border/30 pt-5"
                 >
-                    <h3 class="text-base font-bold text-foreground">
-                        E-Tiket ({{ tickets.length }})
-                    </h3>
+                    <div class="space-y-1">
+                        <h3 class="text-base font-bold text-foreground">
+                            E-Tiket ({{ tickets.length }})
+                        </h3>
+                        <p class="text-xs text-muted-foreground">
+                            Satu e-tiket berlaku untuk satu kursi. Buka e-tiket
+                            untuk tampilan layar penuh saat dipindai di pintu
+                            studio.
+                        </p>
+                    </div>
                     <ul
-                        class="grid gap-3 sm:grid-cols-2"
+                        class="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
                         aria-label="Daftar tiket"
                     >
-                        <li
-                            v-for="ticket in tickets"
-                            :key="ticket.ulid"
-                            class="space-y-2 rounded-xl border border-border/40 bg-[var(--surface)] p-4"
-                        >
-                            <div
-                                class="flex items-center justify-between gap-2"
-                            >
-                                <span
-                                    class="text-sm font-bold text-foreground tabular-nums"
-                                >
-                                    Kursi {{ ticket.seat_label }}
-                                </span>
-                                <span
-                                    :class="[
-                                        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold',
-                                        ticket.status === 'used'
-                                            ? 'border-border/40 bg-[var(--neutral-bg)] text-[var(--neutral-text)]'
-                                            : 'border-[var(--success)]/30 bg-[var(--success-bg)] text-[var(--success-text)]',
-                                    ]"
-                                >
-                                    <CheckCheck
-                                        v-if="ticket.status === 'used'"
-                                        class="size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <TicketIcon
-                                        v-else
-                                        class="size-3.5 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <span>{{
-                                        ticket.status === 'used'
-                                            ? 'Sudah dipakai'
-                                            : 'Berlaku'
-                                    }}</span>
-                                </span>
-                            </div>
-                            <p
-                                class="text-xs font-medium text-muted-foreground"
-                            >
-                                Kode tiket
-                            </p>
-                            <p
-                                class="text-base font-bold tracking-wider text-primary tabular-nums"
-                            >
-                                {{ formatTicketCode(ticket.code) }}
-                            </p>
+                        <li v-for="ticket in tickets" :key="ticket.ulid">
+                            <TicketCard
+                                :ulid="ticket.ulid"
+                                :code="ticket.code"
+                                :seat-label="ticket.seat_label"
+                                :status="ticket.status"
+                                :used-at="ticket.used_at"
+                                :film-title="booking.showtime.film.title"
+                                :cinema-name="booking.showtime.cinema.name"
+                                :studio-name="booking.showtime.studio.name"
+                                :studio-type="booking.showtime.studio.type"
+                                :starts-at="booking.showtime.starts_at"
+                                :ends-at="booking.showtime.ends_at"
+                                :validation-window-before-minutes="
+                                    ticket_validation_window_before_minutes
+                                "
+                                :show-detail-link="true"
+                                heading-level="h4"
+                            />
                         </li>
                     </ul>
                 </div>
