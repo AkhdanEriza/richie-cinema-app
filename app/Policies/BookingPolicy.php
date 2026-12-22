@@ -13,6 +13,15 @@ final class BookingPolicy
 {
     use ChecksAuthorizationScope;
 
+    public function viewAny(User $user): bool
+    {
+        if ($user->role === UserRole::SuperAdmin) {
+            return true;
+        }
+
+        return $this->isCinemaAdminWithScope($user);
+    }
+
     public function viewAnyOwn(User $user): bool
     {
         return $user->role === UserRole::Customer;

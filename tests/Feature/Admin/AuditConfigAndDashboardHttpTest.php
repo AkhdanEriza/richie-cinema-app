@@ -250,6 +250,11 @@ it('renders dashboard within 10 queries with scoped 24h occupancy, today WIB sal
     Booking::factory()->for($customer)->for($showtimeA)->pendingPayment()->create([
         'expires_at' => $nowWib->addMinutes(8)->utc(),
     ]);
+    $otherCustomer = User::factory()->create();
+    // Expired pending_payment booking (expires_at already passed) must not be counted as active pending
+    Booking::factory()->for($otherCustomer)->for($showtimeA)->pendingPayment()->create([
+        'expires_at' => $nowWib->subMinutes(2)->utc(),
+    ]);
     Booking::factory()->for($customer)->for($showtimeB)->paid()->create([
         'seat_count' => 1,
         'unit_price' => 60000,
@@ -278,15 +283,28 @@ it('renders dashboard within 10 queries with scoped 24h occupancy, today WIB sal
     $superAdmin = User::factory()->withRole(UserRole::SuperAdmin)->withTwoFactor()->create();
     $cinemaAdminA = User::factory()->cinemaAdmin($cinemaA)->withTwoFactor()->create();
 
-    $queries = 0;
-    DB::listen(static function () use (&$queries): void {
-        $queries++;
+    $activeQueryCounter = null;
+    DB::listen(static function () use (&$activeQueryCounter): void {
+        if ($activeQueryCounter !== null) {
+            $activeQueryCounter++;
+        }
     });
 
-    $this->actingAs($superAdmin)
-        ->get(route('admin.dashboard'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
+    $measureDashboard = function (User $user, ?Closure $assert = null) use (&$activeQueryCounter): int {
+        $activeQueryCounter = 0;
+        $response = $this->actingAs($user)->get(route('admin.dashboard'))->assertOk();
+        $count = $activeQueryCounter;
+        $activeQueryCounter = null;
+
+        if ($assert !== null) {
+            $assert($response);
+        }
+
+        return $count;
+    };
+
+    $queriesSmall = $measureDashboard($superAdmin, function ($response): void {
+        $response->assertInertia(fn (Assert $page) => $page
             ->component('admin/dashboard')
             ->has('upcoming_showtimes', 2)
             ->where('upcoming_showtimes.0.occupied_seats', 2)
@@ -299,8 +317,9 @@ it('renders dashboard within 10 queries with scoped 24h occupancy, today WIB sal
             ->where('alerts.late_success_anomalies_7d', 1)
             ->where('alerts.failed_logins_24h', 1)
         );
+    });
 
-    expect($queries)->toBeLessThanOrEqual(10);
+    expect($queriesSmall)->toBeLessThanOrEqual(10);
 
     // Cinema Admin sees only own cinema and no alerts panel
     $this->actingAs($cinemaAdminA)
@@ -314,4 +333,23 @@ it('renders dashboard within 10 queries with scoped 24h occupancy, today WIB sal
             ->where('today_sales.tickets_sold', 2)
             ->where('alerts', null)
         );
+
+    // Query count stays constant and within budget as showtimes & bookings grow
+    for ($i = 0; $i < 4; $i++) {
+        $extraShowtime = Showtime::factory()->for($cinemaA)->for($studioA)->for($film)->create([
+            'starts_at' => $nowWib->addHours(6 + $i)->utc(),
+            'ends_at' => $nowWib->addHours(8 + $i)->utc(),
+            'price_per_seat' => 50000,
+        ]);
+        Booking::factory()->for($customer)->for($extraShowtime)->paid()->create([
+            'seat_count' => 1,
+            'unit_price' => 50000,
+            'total_amount' => 50000,
+            'paid_at' => $nowWib->subMinutes(10)->utc(),
+        ]);
+    }
+
+    $queriesLarge = $measureDashboard($superAdmin);
+    expect($queriesLarge)->toBeLessThanOrEqual(10)
+        ->and($queriesLarge)->toBe($queriesSmall);
 })->group('T-AD-30', 'T-AD-17');
