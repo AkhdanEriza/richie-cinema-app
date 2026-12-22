@@ -37,6 +37,26 @@ vi.mock('@/routes/admin/showtimes', () => ({
     }),
 }));
 
+vi.mock('@/routes/admin/bookings', () => ({
+    index: (options?: { query?: Record<string, string> }) => {
+        const qs = options?.query
+            ? '?' + new URLSearchParams(options.query).toString()
+            : '';
+
+        return { url: `/admin/bookings${qs}`, method: 'get' };
+    },
+}));
+
+vi.mock('@/routes/admin/reports', () => ({
+    sales: (options?: { query?: Record<string, string> }) => {
+        const qs = options?.query
+            ? '?' + new URLSearchParams(options.query).toString()
+            : '';
+
+        return { url: `/admin/reports/sales${qs}`, method: 'get' };
+    },
+}));
+
 const superAdminContext = {
     role_label: 'Super Admin',
     cinema_name: null,
@@ -99,6 +119,25 @@ describe('Admin dashboard, audit log, and config pages', () => {
         );
         expect(superWrapper.text()).toContain('Anomali bayar telat (7 hari)');
         expect(superWrapper.text()).toContain('15');
+        expect(
+            superWrapper
+                .find('a[href="/admin/bookings?status=pending_payment"]')
+                .exists(),
+        ).toBe(true);
+        expect(
+            superWrapper
+                .find(
+                    'a[href="/admin/bookings?showtime=01jshowtime000000000000001"]',
+                )
+                .exists(),
+        ).toBe(true);
+        expect(
+            superWrapper
+                .find(
+                    'a[href="/admin/reports/sales?from=2026-12-20&to=2026-12-20"]',
+                )
+                .exists(),
+        ).toBe(true);
 
         const cinemaWrapper = mount(DashboardPage, {
             props: {

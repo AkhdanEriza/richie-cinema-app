@@ -461,3 +461,123 @@ export interface AdminSalesReportShowtimePagination {
     data: AdminSalesReportShowtimeRow[];
     meta: PaginationMeta;
 }
+
+export type AdminBookingStatus =
+    | 'pending_payment'
+    | 'paid'
+    | 'expired'
+    | 'cancelled';
+
+export type AdminPaymentStatus =
+    | 'initiated'
+    | 'succeeded'
+    | 'failed'
+    | 'expired';
+
+export type AdminPaymentMethod = 'qris' | 'ewallet' | 'virtual_account';
+
+export type AdminTicketStatus = 'valid' | 'used';
+
+export interface AdminBookingCustomer {
+    ulid: string | null;
+    name: string;
+    email: string | null;
+}
+
+export interface AdminBookingShowtimeSummary {
+    ulid: string;
+    starts_at: string;
+    ends_at: string;
+    is_deleted: boolean;
+    film: {
+        slug: string;
+        title: string;
+        age_rating: string;
+        duration_minutes: number;
+        is_deleted: boolean;
+    } | null;
+    studio: {
+        ulid: string;
+        name: string;
+        type: StudioType;
+    } | null;
+}
+
+export interface AdminBookingListItem {
+    ulid: string;
+    code: string;
+    status: AdminBookingStatus;
+    seat_count: number;
+    unit_price: number;
+    total_amount: number;
+    created_at: string | null;
+    expires_at: string;
+    paid_at: string | null;
+    cancelled_at: string | null;
+    expired_at: string | null;
+    seats: string[];
+    customer: AdminBookingCustomer | null;
+    cinema: {
+        slug: string;
+        name: string;
+        city: string;
+    } | null;
+    showtime: AdminBookingShowtimeSummary | null;
+}
+
+export interface AdminBookingFilters {
+    q: string | null;
+    status: AdminBookingStatus | null;
+    showtime: string | null;
+    cinema: string | null;
+    from: string | null;
+    to: string | null;
+    sort: 'created_at' | 'total_amount' | 'status' | 'code';
+    direction: 'asc' | 'desc';
+    per_page: number;
+}
+
+export interface AdminBookingShowtimeOption {
+    ulid: string;
+    starts_at: string;
+    film_title: string;
+    studio_name: string;
+    cinema_name: string;
+}
+
+export interface AdminBookingTimelineItem {
+    key: string;
+    label: string;
+    occurred_at: string;
+    tone: 'info' | 'success' | 'warning' | 'neutral';
+}
+
+export interface AdminBookingPaymentAttempt {
+    ulid: string;
+    status: AdminPaymentStatus;
+    method: AdminPaymentMethod;
+    amount: number;
+    created_at: string | null;
+    completed_at: string | null;
+    expires_at: string;
+}
+
+export interface AdminBookingTicketItem {
+    ulid: string;
+    seat_label: string;
+    status: AdminTicketStatus;
+    used_at: string | null;
+}
+
+export interface AdminBookingTicketSummary {
+    total: number;
+    valid: number;
+    used: number;
+}
+
+export interface AdminBookingDetail extends AdminBookingListItem {
+    timeline: AdminBookingTimelineItem[];
+    payment_attempts: AdminBookingPaymentAttempt[];
+    tickets_summary: AdminBookingTicketSummary;
+    tickets: AdminBookingTicketItem[];
+}

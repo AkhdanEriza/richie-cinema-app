@@ -2,10 +2,12 @@
 import { Head, Link } from '@inertiajs/vue3';
 import {
     AlertTriangle,
+    BarChart3,
     CalendarClock,
     Clock,
     Pencil,
     Plus,
+    ReceiptText,
     ShieldAlert,
     Ticket,
 } from '@lucide/vue';
@@ -17,6 +19,8 @@ import {
     formatTimeWib,
 } from '@/composables/useFormatters';
 import { index as auditLogsIndex } from '@/routes/admin/audit-logs';
+import { index as bookingsIndex } from '@/routes/admin/bookings';
+import { sales as reportsSales } from '@/routes/admin/reports';
 import {
     create as showtimesCreate,
     edit as showtimesEdit,
@@ -209,10 +213,26 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                 </div>
                             </div>
 
-                            <div class="border-t border-border/30 pt-2">
+                            <div
+                                class="flex flex-wrap gap-2 border-t border-border/30 pt-2"
+                            >
+                                <Link
+                                    :href="
+                                        bookingsIndex({
+                                            query: { showtime: item.ulid },
+                                        })
+                                    "
+                                    class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-sm font-semibold text-foreground hover:bg-[var(--surface)]"
+                                >
+                                    <ReceiptText
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    <span>Pesanan</span>
+                                </Link>
                                 <Link
                                     :href="showtimesEdit(item.ulid)"
-                                    class="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-sm font-semibold text-foreground hover:bg-[var(--surface)]"
+                                    class="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-sm font-semibold text-foreground hover:bg-[var(--surface)]"
                                 >
                                     <Pencil class="size-4" aria-hidden="true" />
                                     <span>Atur Jadwal</span>
@@ -234,21 +254,24 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                 <tr
                                     class="border-b border-border/40 bg-[var(--surface)] text-xs font-semibold text-muted-foreground"
                                 >
-                                    <th scope="col" class="px-4 py-3">
+                                    <th scope="col" class="px-3 py-3">
                                         Waktu (WIB)
                                     </th>
-                                    <th scope="col" class="px-4 py-3">
+                                    <th
+                                        scope="col"
+                                        class="min-w-[190px] px-3 py-3"
+                                    >
                                         Film & Studio
                                     </th>
-                                    <th scope="col" class="px-4 py-3">
+                                    <th scope="col" class="px-3 py-3">
                                         Okupansi
                                     </th>
-                                    <th scope="col" class="px-4 py-3">
+                                    <th scope="col" class="px-3 py-3">
                                         Status
                                     </th>
                                     <th
                                         scope="col"
-                                        class="px-4 py-3 text-right"
+                                        class="px-3 py-3 text-right"
                                     >
                                         Aksi
                                     </th>
@@ -261,7 +284,7 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                     class="hover:bg-[var(--surface)]/50"
                                 >
                                     <td
-                                        class="px-4 py-3 whitespace-nowrap tabular-nums"
+                                        class="px-3 py-3 whitespace-nowrap tabular-nums"
                                     >
                                         <p class="font-bold text-foreground">
                                             {{ formatTimeWib(item.starts_at) }}
@@ -272,7 +295,7 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                             {{ formatDateWib(item.starts_at) }}
                                         </p>
                                     </td>
-                                    <td class="px-4 py-3">
+                                    <td class="min-w-[190px] px-3 py-3">
                                         <p class="font-bold text-foreground">
                                             {{ item.film_title }}
                                         </p>
@@ -286,8 +309,8 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                             }}), {{ item.cinema_name }}
                                         </p>
                                     </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
-                                        <div class="w-32 space-y-1">
+                                    <td class="px-3 py-3 whitespace-nowrap">
+                                        <div class="w-24 space-y-1">
                                             <div
                                                 class="flex justify-between text-xs font-semibold text-foreground tabular-nums"
                                             >
@@ -321,7 +344,7 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="px-4 py-3 whitespace-nowrap">
+                                    <td class="px-3 py-3 whitespace-nowrap">
                                         <span
                                             :class="[
                                                 'inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold',
@@ -338,18 +361,38 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                                         </span>
                                     </td>
                                     <td
-                                        class="px-4 py-3 text-right whitespace-nowrap"
+                                        class="px-3 py-3 text-right whitespace-nowrap"
                                     >
-                                        <Link
-                                            :href="showtimesEdit(item.ulid)"
-                                            class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-xs font-semibold text-foreground hover:bg-[var(--surface)]"
+                                        <div
+                                            class="inline-flex flex-col items-stretch gap-1.5"
                                         >
-                                            <Pencil
-                                                class="size-3.5"
-                                                aria-hidden="true"
-                                            />
-                                            <span>Atur</span>
-                                        </Link>
+                                            <Link
+                                                :href="
+                                                    bookingsIndex({
+                                                        query: {
+                                                            showtime: item.ulid,
+                                                        },
+                                                    })
+                                                "
+                                                class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-xs font-semibold text-foreground hover:bg-[var(--surface)]"
+                                            >
+                                                <ReceiptText
+                                                    class="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>Pesanan</span>
+                                            </Link>
+                                            <Link
+                                                :href="showtimesEdit(item.ulid)"
+                                                class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 text-xs font-semibold text-foreground hover:bg-[var(--surface)]"
+                                            >
+                                                <Pencil
+                                                    class="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>Atur</span>
+                                            </Link>
+                                        </div>
                                     </td>
                                 </tr>
                             </tbody>
@@ -391,6 +434,17 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                         Pesanan berstatus menunggu bayar yang masa penguncian
                         kursinya masih aktif.
                     </p>
+                    <Link
+                        :href="
+                            bookingsIndex({
+                                query: { status: 'pending_payment' },
+                            })
+                        "
+                        class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border/60 bg-background px-3 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-[var(--primary-soft-bg)]"
+                    >
+                        <ReceiptText class="size-4" aria-hidden="true" />
+                        <span>Lihat pesanan menunggu bayar</span>
+                    </Link>
                 </section>
 
                 <section
@@ -440,6 +494,20 @@ function occupancyBadge(status: AdminOccupancyStatus): {
                             </dd>
                         </div>
                     </dl>
+                    <Link
+                        :href="
+                            reportsSales({
+                                query: {
+                                    from: today_sales.date_wib,
+                                    to: today_sales.date_wib,
+                                },
+                            })
+                        "
+                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border/60 bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:bg-[var(--surface)]"
+                    >
+                        <BarChart3 class="size-4" aria-hidden="true" />
+                        <span>Lihat laporan hari ini</span>
+                    </Link>
                 </section>
 
                 <section
