@@ -211,6 +211,7 @@ it('routes all defined operational events to the expected log channel and severi
     'security.login_burst_detected' => [OperationalEvent::SecurityLoginBurstDetected, 'security', 'warning'],
     'security.webhook_signature_invalid' => [OperationalEvent::SecurityWebhookSignatureInvalid, 'security', 'warning'],
     'security.webhook_stale' => [OperationalEvent::SecurityWebhookStale, 'security', 'warning'],
+    'security.ticket_wrong_cinema' => [OperationalEvent::SecurityTicketWrongCinema, 'security', 'warning'],
     'payment.late_success_anomaly' => [OperationalEvent::PaymentLateSuccessAnomaly, 'security', 'warning'],
     'payment.callback_delivery_failed' => [OperationalEvent::PaymentCallbackDeliveryFailed, 'app', 'error'],
     'booking.expire_failed' => [OperationalEvent::BookingExpireFailed, 'app', 'error'],

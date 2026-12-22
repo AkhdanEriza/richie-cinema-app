@@ -73,4 +73,12 @@ return [
         'failed' => 'Pembayaran ditolak. Kamu bisa mencoba bayar lagi selama kursi masih dikunci.',
         'attempt_expired' => 'Waktu percobaan pembayaran habis. Kamu bisa mencoba bayar lagi selama kursi masih dikunci.',
     ],
+    'ticket_validation' => [
+        'accepted' => 'Tiket valid. Silakan masuk.',
+        'rejected_invalid_token' => 'Kode tidak dikenali.',
+        'rejected_not_found' => 'Tiket tidak ditemukan di bioskop ini.',
+        'rejected_not_valid' => 'Tiket tidak berlaku.',
+        'rejected_already_used' => 'Tiket sudah dipakai.',
+        'rejected_outside_window' => 'Belum waktunya atau jadwal sudah berakhir.',
+    ],
 ];

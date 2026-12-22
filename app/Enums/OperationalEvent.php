@@ -13,6 +13,7 @@ enum OperationalEvent: string
     case SecurityLoginBurstDetected = 'security.login_burst_detected';
     case SecurityWebhookSignatureInvalid = 'security.webhook_signature_invalid';
     case SecurityWebhookStale = 'security.webhook_stale';
+    case SecurityTicketWrongCinema = 'security.ticket_wrong_cinema';
     case PaymentLateSuccessAnomaly = 'payment.late_success_anomaly';
     case PaymentCallbackDeliveryFailed = 'payment.callback_delivery_failed';
     case BookingExpireFailed = 'booking.expire_failed';
@@ -31,6 +32,7 @@ enum OperationalEvent: string
             self::SecurityLoginBurstDetected,
             self::SecurityWebhookSignatureInvalid,
             self::SecurityWebhookStale,
+            self::SecurityTicketWrongCinema,
             self::PaymentLateSuccessAnomaly,
             self::IntegrityCheckFailed => 'security',
             self::PaymentCallbackDeliveryFailed,
@@ -51,6 +53,7 @@ enum OperationalEvent: string
             self::SecurityLoginBurstDetected,
             self::SecurityWebhookSignatureInvalid,
             self::SecurityWebhookStale,
+            self::SecurityTicketWrongCinema,
             self::PaymentLateSuccessAnomaly,
             self::RateLimiterStoreFailed => 'warning',
             self::PaymentCallbackDeliveryFailed,
@@ -72,6 +75,7 @@ enum OperationalEvent: string
             self::PaymentLateSuccessAnomaly => true,
             self::SecurityWebhookSignatureInvalid,
             self::SecurityWebhookStale,
+            self::SecurityTicketWrongCinema,
             self::PaymentCallbackDeliveryFailed,
             self::BookingExpireFailed,
             self::DatabaseDeadlockRetriesExceeded,
