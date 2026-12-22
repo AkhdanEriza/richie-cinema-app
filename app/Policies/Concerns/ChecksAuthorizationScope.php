@@ -101,6 +101,18 @@ trait ChecksAuthorizationScope
                         : null;
                 }
             }
+
+            $nestedBooking = $this->extractLoadedBookingViaSeat($model);
+
+            if ($nestedBooking !== null) {
+                $bookingAttributes = $nestedBooking->getAttributes();
+
+                if (array_key_exists('cinema_id', $bookingAttributes) && is_numeric($bookingAttributes['cinema_id'])) {
+                    return (int) $bookingAttributes['cinema_id'] > 0
+                        ? (int) $bookingAttributes['cinema_id']
+                        : null;
+                }
+            }
         }
 
         return null;
@@ -118,18 +130,35 @@ trait ChecksAuthorizationScope
             return (int) $attributes['user_id'] === $user->id;
         }
 
-        if ($model->relationLoaded('booking')) {
-            $booking = $model->getRelation('booking');
+        $booking = $model->relationLoaded('booking')
+            ? $model->getRelation('booking')
+            : $this->extractLoadedBookingViaSeat($model);
 
-            if ($booking instanceof Model) {
-                $bookingAttributes = $booking->getAttributes();
+        if ($booking instanceof Model) {
+            $bookingAttributes = $booking->getAttributes();
 
-                if (array_key_exists('user_id', $bookingAttributes) && is_numeric($bookingAttributes['user_id'])) {
-                    return (int) $bookingAttributes['user_id'] === $user->id;
-                }
+            if (array_key_exists('user_id', $bookingAttributes) && is_numeric($bookingAttributes['user_id'])) {
+                return (int) $bookingAttributes['user_id'] === $user->id;
             }
         }
 
         return false;
+    }
+
+    private function extractLoadedBookingViaSeat(Model $model): ?Model
+    {
+        if (! $model->relationLoaded('bookingSeat')) {
+            return null;
+        }
+
+        $bookingSeat = $model->getRelation('bookingSeat');
+
+        if (! $bookingSeat instanceof Model || ! $bookingSeat->relationLoaded('booking')) {
+            return null;
+        }
+
+        $booking = $bookingSeat->getRelation('booking');
+
+        return $booking instanceof Model ? $booking : null;
     }
 }

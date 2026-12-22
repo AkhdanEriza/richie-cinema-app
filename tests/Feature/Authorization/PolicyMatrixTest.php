@@ -106,6 +106,8 @@ it('enforces the authorization policy matrix across all roles and scopes', funct
     $bookingOwned = makePolicySubject(['id' => 50, 'user_id' => $customer->id, 'cinema_id' => 1]);
     $paymentOwned = makePolicySubject(['id' => 60], ['booking' => $bookingOwned]);
     $ticketOwned = makePolicySubject(['id' => 70, 'cinema_id' => 1], ['booking' => $bookingOwned]);
+    $ticketSeatOwned = makePolicySubject(['id' => 71], ['booking' => $bookingOwned]);
+    $ticketViaBookingSeat = makePolicySubject(['id' => 72], ['bookingSeat' => $ticketSeatOwned]);
 
     $filmPolicy = new FilmPolicy;
     expect($filmPolicy->viewAny(null))->toBeTrue()
@@ -207,7 +209,16 @@ it('enforces the authorization policy matrix across all roles and scopes', funct
         ->and($ticketPolicy->validate($unassignedValidator, $ticketOwned))->toBeFalse()
         ->and($ticketPolicy->validate($superAdmin, $ticketOwned))->toBeFalse()
         ->and($ticketPolicy->validate($cinemaAdmin, $ticketOwned))->toBeFalse()
-        ->and($ticketPolicy->validate($customer, $ticketOwned))->toBeFalse();
+        ->and($ticketPolicy->validate($customer, $ticketOwned))->toBeFalse()
+        ->and($ticketPolicy->view($customer, $ticketViaBookingSeat))->toBeTrue()
+        ->and($ticketPolicy->view($otherCustomer, $ticketViaBookingSeat))->toBeFalse()
+        ->and($ticketPolicy->view($cinemaAdmin, $ticketViaBookingSeat))->toBeTrue()
+        ->and($ticketPolicy->view($otherCinemaAdmin, $ticketViaBookingSeat))->toBeFalse()
+        ->and($ticketPolicy->renderQr($customer, $ticketViaBookingSeat))->toBeTrue()
+        ->and($ticketPolicy->renderQr($cinemaAdmin, $ticketViaBookingSeat))->toBeFalse()
+        ->and($ticketPolicy->renderQr($superAdmin, $ticketViaBookingSeat))->toBeFalse()
+        ->and($ticketPolicy->validate($validator, $ticketViaBookingSeat))->toBeTrue()
+        ->and($ticketPolicy->validate($otherValidator, $ticketViaBookingSeat))->toBeFalse();
 
     $validationPolicy = new TicketValidationPolicy;
     expect($validationPolicy->viewAny($superAdmin))->toBeTrue()

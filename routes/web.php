@@ -9,6 +9,8 @@ use App\Http\Controllers\Catalog\ShowtimeController;
 use App\Http\Controllers\Customer\BookingController;
 use App\Http\Controllers\Customer\PaymentController;
 use App\Http\Controllers\Customer\SimulatedGatewayController;
+use App\Http\Controllers\Customer\TicketController;
+use App\Http\Controllers\Customer\TicketQrController;
 use App\Http\Controllers\System\CspReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -64,6 +66,14 @@ Route::middleware(['auth', 'account.not-locked', 'session.policy'])->group(funct
     Route::post('/simulated-gateway/{payment:ulid}', [SimulatedGatewayController::class, 'store'])
         ->middleware(['verified', 'simulation.enabled', 'throttle:payment'])
         ->name('gateway.simulated.store');
+
+    Route::get('/tickets/{ticket:ulid}', [TicketController::class, 'show'])
+        ->middleware(['no-store', 'throttle:global'])
+        ->name('tickets.show');
+
+    Route::get('/tickets/{ticket:ulid}/qr.svg', TicketQrController::class)
+        ->middleware(['no-store', 'throttle:global'])
+        ->name('tickets.qr');
 });
 
 Route::middleware(['auth', 'account.not-locked', 'session.policy', 'verified', 'two-factor.required', 'no-store', 'throttle:global'])->group(function () {
